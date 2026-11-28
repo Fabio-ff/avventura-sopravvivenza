@@ -32,6 +32,11 @@
   accovacciato). Bastone del Mago attaccato alla mano e ritratto nuovo nel menu (PR #15). Il bastone originale
   (55 MB) è stato ridotto con `npx @gltf-transform/cli` (weld, simplify, resize 512): 4.898 triangoli, 554 KB.
 
+- Ambientazione da giungla nella palestra (PR #16): orizzonte dipinto con tempio e colline, texture di erba,
+  pietra e muro (campo `materiale` in `level.json`), acqua nei fossati, alberi e rocce generati in codice.
+  Lo smoke esegue i due tocchi su "Personaggi" in una sola chiamata (PR #17): il rendering software della CI
+  è lento con la scena nuova.
+
 ## Prossimo passo
 - Prova sul tablet della palestra (touch, fps da annotare qui sotto) e momento per Filippo: prova i sei
   personaggi dal menu e decide salti e velocità (`src/missions/characters.json`).
@@ -39,6 +44,8 @@
 - Restano Golden tinto: Golem e Vichinga (servono i modelli Tripo, in posa a T e con le gambe visibili).
 - Da decidere con Fabio: Golem e Titano hanno lo stesso ritratto nel menu; il masso della palestra si aggira
   (varchi da 3 m, masso da 1 m): farne un vero cancello?
+- Ambientazione da rifinire: palme in codice grezze, erba che si ripete ogni 2 m, tempio all'orizzonte
+  molto grande; fps sul tablet e trasparenza dei muri con texture mai visti a schermo.
 - Mai provati a mano: touch e multitouch su tablet vero, passaggio sotto l'architrave a schermo, animazione
   "colpito" del Titano, idle del Titano (posa di camminata ferma: servirebbero clip idle e run da Tripo).
 
