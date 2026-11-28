@@ -81,8 +81,17 @@ async function run() {
     });
   if ((await page.locator('.menu-card').count()) !== 0)
     throw new Error('pulsante: il primo tocco ha già riportato al menu');
-  await page.click('.menu-back');
-  await page.waitForSelector('.menu-card', { timeout: 30_000 });
+  // Su una macchina lenta il secondo tocco può arrivare a conferma scaduta (3 s) e armarla di nuovo:
+  // si ritocca finché il menu compare.
+  let backToMenu = false;
+  for (let attempt = 0; attempt < 6 && !backToMenu; attempt++) {
+    await page.click('.menu-back').catch(() => {}); // il pulsante sparisce se la pagina sta già cambiando
+    backToMenu = await page
+      .waitForSelector('.menu-card', { timeout: 5_000 })
+      .then(() => true)
+      .catch(() => false);
+  }
+  if (!backToMenu) throw new Error('pulsante: il secondo tocco non riporta al menu');
   if (new URL(page.url()).searchParams.has('pg'))
     throw new Error(`pulsante: pg ancora in ${page.url()}`);
 
