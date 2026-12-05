@@ -326,12 +326,20 @@ describe('uscita dai cancelli e limiti del mondo', () => {
 
   it('nessun vuoto nel suolo', () => {
     const solids = tutte();
-    const { limiti, impronta } = esterno;
+    const { limiti, impronta, acque } = esterno;
+    // nelle acque basse il letto sta a -0,3 m (ci si entra camminando), altrove il suolo è a quota 0
+    const bagnati = acque.flatMap((a) => a.rettangoli);
     for (let x = limiti.minX; x <= limiti.maxX; x += 2) {
       for (let z = limiti.minZ; z <= limiti.maxZ; z += 2) {
         if (impronta.some((r) => x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.maxZ))
           continue;
-        expect(groundBelow(solids, x, z, 0.5), `x=${x} z=${z}`).toBe(0);
+        const dentro = bagnati.some((r) => x > r.minX && x < r.maxX && z > r.minZ && z < r.maxZ);
+        const sulBordo =
+          !dentro && bagnati.some((r) => x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.maxZ);
+        const quota = groundBelow(solids, x, z, 0.5);
+        // sul bordo di un'acqua vale sia la riva sia il letto
+        if (sulBordo) expect([0, -0.3], `x=${x} z=${z}`).toContain(quota);
+        else expect(quota, `x=${x} z=${z}`).toBe(dentro ? -0.3 : 0);
       }
     }
   });
