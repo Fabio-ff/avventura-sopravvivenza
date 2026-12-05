@@ -57,6 +57,26 @@
   la nebbia si notano contro l'orizzonte dipinto (negli screenshot fermi non si vede nulla, in movimento non
   verificato), sensazione dei tronchi larghi (fino a 1,1 m) e delle rocce.
 
+- Esterno esplorabile, Task 3 (branch `esterno/confini`): confini naturali (`src/world/confini.ts`, disegno in
+  `confini-mesh.ts`). Nord ed est: parete di roccia a tratti di 8-30 m con rientro 10-25 m, gradoni da 0,8 m (due,
+  tre in un tratto su tre), parete piena alta 10-15 m fino al limite, massi e qualche albero ai piedi, piante visive
+  in cima; negli angoli con l'altra parete e con il fiume la parete è piena (senza gradoni), verso il fiume scende
+  ma resta sopra i 10 m. Ovest: giungla, linea di tronchi a meno di 0,5 m con massi nei varchi, tronchi caduti,
+  foresta fitta nei 20 m prima, giungla visiva dietro; a nord-ovest alberi sul primo gradone. Sud: fiume con riva
+  lungo il profilo (il sentiero a (0, 135) finisce sulla riva), 4-6 m di acqua bassa (letto a -0,3 m, nelle `acque`
+  del livello: `validateEsterno` aggiunge la voce "fiume", `solidiSuolo` fa il buco e il letto), fila senza varchi
+  di massi alti almeno 3,5 m sul letto, canneti e riva opposta solo visivi, piano d'acqua fino a 50 m oltre il
+  limite. `Piantina` ha una `quota` facoltativa. `src/world/raggiungibile.ts`: `celleSenzaRitorno` (salto 1,0 m,
+  su tutto il mondo in circa 25 ms): trovò nicchie chiuse negli angoli con altri semi, ora sistemate. Scelta di
+  camera: spalle alla parete il personaggio resta visibile con la camera che c'è già (si accorcia e si alza), nessuna
+  modifica. Misure in Chromium headless con rendering software (`renderer.info.render`, chiamate / triangoli):
+  davanti alla parete nord 21 / 37.476; est 24 / 43.316; sud (cancello fondo, riva) 42 / 73.866; in acqua 39 /
+  56.710; giungla a ovest 29-38 / 122.804-156.684 (il punto più pesante, da guardare sul tablet); angoli:
+  nord-est 25 / 43.116, nord-ovest 30 / 78.268, sud-est 36 / 56.980, sud-ovest 43 / 95.608; spalle alla parete
+  76 / 120.380. Sul tablet non misurato. Mai provato a mano: toccare i tre tipi di confine con i comandi veri, salire
+  sui gradoni bassi, entrare nell'acqua, l'aspetto dei massi del fiume (scatole con la texture `pietra`: da vicino
+  sembrano un muro a blocchi), se la giungla sembra impenetrabile in movimento, fps sul tablet vicino alla giungla.
+
 ## Prossimo passo
 - Prova sul tablet della palestra (touch, fps da annotare qui sotto) e momento per Filippo: prova i sei
   personaggi dal menu e decide salti e velocità (`src/missions/characters.json`).

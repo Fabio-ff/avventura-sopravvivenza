@@ -253,12 +253,12 @@ describe('grande fiume (sud)', () => {
     for (let x = L.minX + 0.25; x < L.maxX; x += 0.5) {
       const t = fiume.find((f) => x - L.minX >= f.da && x - L.minX <= f.a)!;
       const fila = L.maxZ - t.rientro + t.acqua;
-      // l'unione degli intervalli in z deve coprire da 1 m dopo l'inizio della fila fino al limite
+      // l'unione degli intervalli in z deve coprire da 2 m dopo l'inizio della fila fino al limite
       const intervalli = alti
         .filter((s) => x >= s.min.x && x <= s.max.x)
         .map((s) => [s.min.z, s.max.z] as const)
         .sort((a, b) => a[0] - b[0]);
-      let coperto = fila + 1;
+      let coperto = fila + 2;
       for (const [a, b] of intervalli) if (a <= coperto + 1e-6) coperto = Math.max(coperto, b);
       expect(coperto, `x=${x}`).toBeGreaterThanOrEqual(L.maxZ - 1e-6);
       // e la fila comincia dove dice il profilo: davanti c'è solo acqua bassa

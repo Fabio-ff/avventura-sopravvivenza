@@ -2,12 +2,19 @@
 // niente collisioni. Budget tablet: nessuna ombra, nessuna allocazione per frame.
 import * as THREE from 'three';
 import { disposeObject3D } from '../app/dispose';
-import { improntaPalestra, pianteDelLivello, type LevelData } from './build-level';
-import { rettangoliSuolo, type Punto } from './esterno';
+import {
+  confiniDelLivello,
+  improntaPalestra,
+  pianteDelLivello,
+  type LevelData,
+} from './build-level';
+import { LARGHEZZA_FIUME_OLTRE } from './confini';
+import { COLORE_PIETRA, creaConfiniMesh } from './confini-mesh';
+import { buchiSuolo, QUOTA_LETTO, rettangoliSuolo, type Punto } from './esterno';
 import { loadEnvTexture, tinta } from './materiali';
 import { TILE } from './uv-mondo';
 import { creaPiante } from './piante-mesh';
-import { disponiVegetazione, FASCIA_MIN, type Rettangolo } from './vegetazione';
+import { disponiVegetazione, type Rettangolo } from './vegetazione';
 
 /** Azzurro in cima all'immagine dell'orizzonte: sfondo della scena. */
 export const COLORE_CIELO = 0x76c9fc;
@@ -34,9 +41,10 @@ const QUOTA_ACQUA = -2.5;
 const QUOTA_FONDALE = -3.6;
 /** Piante solo visive attorno alla palestra (senza `esterno`). */
 const ISTANZE = 200;
-/** Piante solo visive oltre i limiti del mondo: numero e fascia (m) dal bordo. */
-const ISTANZE_ORIZZONTE = 700;
-const FASCIA_ORIZZONTE = 40;
+/** Quota del piano d'acqua del grande fiume: 0,1 m sotto la riva, 0,2 m sopra il letto. */
+const QUOTA_ACQUA_FIUME = -0.1;
+/** Colore del letto del fiume sotto l'acqua. */
+const COLORE_LETTO = 0x8a7a55;
 /** Sentieri: larghezza, quota appena sopra il suolo e tinta chiara. */
 const LARGHEZZA_SENTIERO = 3;
 const QUOTA_SENTIERO = 0.02;
@@ -70,8 +78,8 @@ function terreno(p: Rettangolo, margine: number): THREE.Mesh {
   return mesh;
 }
 
-/** Suolo vero: una mesh sola dai rettangoli, erba con UV in scala mondo. */
-function suolo(rettangoli: readonly Rettangolo[]): THREE.Mesh {
+/** Rettangoli piatti a quota 0 (poi spostati): una geometria sola, UV in scala mondo. */
+function lastre(rettangoli: readonly Rettangolo[]): THREE.BufferGeometry {
   const n = rettangoli.length;
   const pos = new Float32Array(n * 18);
   const uv = new Float32Array(n * 12);
@@ -103,9 +111,44 @@ function suolo(rettangoli: readonly Rettangolo[]): THREE.Mesh {
   geo.setAttribute('normal', new THREE.BufferAttribute(norm, 3));
   geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   geo.computeBoundingSphere();
-  const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0x3d8a3a }));
+  return geo;
+}
+
+/** Suolo vero: una mesh sola dai rettangoli, erba con UV in scala mondo. */
+function suolo(rettangoli: readonly Rettangolo[]): THREE.Mesh {
+  const mesh = new THREE.Mesh(
+    lastre(rettangoli),
+    new THREE.MeshLambertMaterial({ color: 0x3d8a3a }),
+  );
   mesh.frustumCulled = false;
   return mesh;
+}
+
+/** Letto delle acque basse (a −0,3 m) e piano finto oltre i limiti: lastre a tinta unita a quota data. */
+function lastreTinta(rettangoli: readonly Rettangolo[], quota: number, colore: number): THREE.Mesh {
+  const mesh = new THREE.Mesh(lastre(rettangoli), new THREE.MeshLambertMaterial({ color: colore }));
+  mesh.position.y = quota;
+  mesh.frustumCulled = false;
+  return mesh;
+}
+
+/** Piano finto oltre i limiti del mondo; a sud lascia il posto al fiume e riprende sulla riva opposta. */
+function terrenoEsterno(l: Rettangolo, margine: number): THREE.Mesh {
+  return lastreTinta(
+    [
+      { minX: l.minX - margine, maxX: l.maxX + margine, minZ: l.minZ - margine, maxZ: l.minZ },
+      { minX: l.minX - margine, maxX: l.minX, minZ: l.minZ, maxZ: l.maxZ },
+      { minX: l.maxX, maxX: l.maxX + margine, minZ: l.minZ, maxZ: l.maxZ },
+      {
+        minX: l.minX - margine,
+        maxX: l.maxX + margine,
+        minZ: l.maxZ + LARGHEZZA_FIUME_OLTRE,
+        maxZ: l.maxZ + margine,
+      },
+    ],
+    QUOTA_TERRENO,
+    0x3d8a3a,
+  );
 }
 
 /** Strisce piatte lungo i sentieri: un rettangolo per tratto e un disco a ogni punto intermedio. */
@@ -245,8 +288,11 @@ export function createAmbiente(level: LevelData): Ambiente {
   });
 
   const esterno = level.esterno;
+  /** Acqua del grande fiume (solo con `esterno`): piano animato e il suo materiale. */
+  let fiume: { onde: THREE.CanvasTexture; materiale: THREE.MeshLambertMaterial } | null = null;
+  let confini: ReturnType<typeof creaConfiniMesh> | null = null;
   if (esterno) {
-    const prato = suolo(rettangoliSuolo(esterno.limiti, esterno.impronta));
+    const prato = suolo(rettangoliSuolo(esterno.limiti, buchiSuolo(esterno)));
     group.add(prato);
     void loadEnvTexture('erba', 4).then((texture) => {
       if (!texture) return;
@@ -255,8 +301,44 @@ export function createAmbiente(level: LevelData): Ambiente {
       m.color.copy(tinta(COLORE_ERBA));
       m.needsUpdate = true;
     });
-    group.add(terreno(esterno.limiti, MARGINE_PIANO));
+    group.add(terrenoEsterno(esterno.limiti, MARGINE_PIANO));
     if (esterno.sentieri.length > 0) group.add(sentieri(esterno.sentieri));
+
+    // acque basse: letto a -0,3 m e un piano d'acqua che continua oltre il limite sud fino alla riva opposta
+    const acque = esterno.acque.flatMap((a) => a.rettangoli);
+    if (acque.length > 0) {
+      group.add(lastreTinta(acque, QUOTA_LETTO, COLORE_LETTO));
+      const l = esterno.limiti;
+      const nord = Math.min(...acque.map((r) => r.minZ)) - 1;
+      const larga = l.maxX - l.minX + 2 * MARGINE_PIANO;
+      const lunga = l.maxZ + LARGHEZZA_FIUME_OLTRE - nord;
+      const onde = texturaOnde();
+      onde.repeat.set(larga / 5, lunga / 5);
+      // Lambert: su un piano così largo il riflesso di un materiale lucido diventa una macchia bianca
+      const materiale = new THREE.MeshLambertMaterial({
+        color: 0x2a9fa0,
+        map: onde,
+        transparent: true,
+        opacity: 0.82,
+      });
+      const piano = new THREE.Mesh(new THREE.PlaneGeometry(larga, lunga), materiale);
+      piano.rotation.x = -Math.PI / 2;
+      piano.position.set((l.minX + l.maxX) / 2, QUOTA_ACQUA_FIUME, nord + lunga / 2);
+      piano.frustumCulled = false;
+      group.add(piano);
+      fiume = { onde, materiale };
+    }
+
+    // pareti, massi, tronchi caduti e canneti
+    confini = creaConfiniMesh(confiniDelLivello(level)!);
+    group.add(confini.group);
+    const mat = confini.materialePietra;
+    void loadEnvTexture('pietra', 4).then((texture) => {
+      if (!texture) return;
+      mat.map = texture;
+      mat.color.copy(tinta('#' + COLORE_PIETRA.toString(16).padStart(6, '0'), 0.5));
+      mat.needsUpdate = true;
+    });
   } else {
     group.add(terreno(perimetro, 45));
   }
@@ -292,18 +374,13 @@ export function createAmbiente(level: LevelData): Ambiente {
   const colB = new THREE.Color(0x4fd0c0);
   const acquaMat = acqua.material as THREE.MeshStandardMaterial;
 
-  // Foresta vera (con collisioni) più la fascia solo visiva oltre i limiti; senza `esterno`, solo la
-  // fascia attorno alla palestra.
+  // Foresta vera (con collisioni), giungla dei confini e piante solo visive oltre i confini; senza
+  // `esterno`, solo la fascia attorno alla palestra.
   const piante = esterno
     ? [
         ...pianteDelLivello(level),
-        ...disponiVegetazione(
-          esterno.limiti,
-          ISTANZE_ORIZZONTE,
-          undefined,
-          FASCIA_MIN,
-          FASCIA_ORIZZONTE,
-        ),
+        ...confiniDelLivello(level)!.piante,
+        ...confiniDelLivello(level)!.visive,
       ]
     : disponiVegetazione(perimetro, ISTANZE);
   const foresta = creaPiante(piante);
@@ -313,10 +390,15 @@ export function createAmbiente(level: LevelData): Ambiente {
     group,
     update(time, camera) {
       foresta.update(camera);
+      confini?.update(camera);
       cielo.position.x = camera.x;
       cielo.position.z = camera.z;
       onde.offset.set(time * 0.02, time * 0.035);
       acquaMat.color.lerpColors(colA, colB, 0.5 + 0.5 * Math.sin(time * 0.8));
+      if (fiume) {
+        fiume.onde.offset.set(time * 0.02, time * 0.035);
+        fiume.materiale.color.copy(acquaMat.color);
+      }
     },
     dispose() {
       disposeObject3D(group);

@@ -245,6 +245,22 @@ function formaCasuale(rand: () => number): [TipoPianta, number] {
   return FORME[Math.floor(rand() * FORME.length)]!;
 }
 
+/** Forme per la giungla fitta e le piante solo visive: più coni e palme, che hanno meno triangoli. */
+const FORME_LEGGERE: readonly [TipoPianta, number][] = [
+  ['albero', 1],
+  ['albero', 1],
+  ['albero', 1],
+  ['albero', 1],
+  ['palma', 0],
+  ['palma', 1],
+  ['albero', 0],
+  ['albero', 2],
+];
+
+function formaLeggera(rand: () => number): [TipoPianta, number] {
+  return FORME_LEGGERE[Math.floor(rand() * FORME_LEGGERE.length)]!;
+}
+
 /** Altezza di un albero in cui si cammina sotto: la chioma resta sopra i 5 m. */
 function altezzaConChioma(tipo: TipoPianta, variante: number, rand: () => number): number {
   const minima = Math.max(8, 5 / BASE_CHIOMA[`${tipo}${variante}`]!);
@@ -328,7 +344,7 @@ function parete(ctx: Ctx, lato: 'nord' | 'est'): void {
     const profCima = Math.min(7, r - n * PROFONDITA_GRADONE - 1);
     const quante = Math.round(((a - da) * profCima) / 14);
     for (let k = 0; k < quante; k++) {
-      const [tipo, variante] = formaCasuale(rand);
+      const [tipo, variante] = formaLeggera(rand);
       const p = q.punto(da + 0.5 + rand() * (a - da - 1), 1 + rand() * (profCima - 1));
       ctx.visive.push({
         tipo,
@@ -505,7 +521,7 @@ function giungla(ctx: Ctx): void {
     }
 
     // la foresta si infittisce verso la linea
-    const tentativi = Math.round((t.a - t.da) * FASCIA_GIUNGLA * 0.3);
+    const tentativi = Math.round((t.a - t.da) * FASCIA_GIUNGLA * 0.22);
     for (let k = 0; k < tentativi; k++) {
       const f = rand();
       const px = x + 1.2 + f * (FASCIA_GIUNGLA - 1.2);
@@ -513,7 +529,7 @@ function giungla(ctx: Ctx): void {
       if (rand() >= Math.pow(1 - f, 1.2)) continue;
       if (pz < frontNord(px) + PIEDI || pz > bancaSud(px) - 1.5) continue;
       if (!lontanoDaiPercorsi(e, px, pz, 3)) continue;
-      const forma = formaCasuale(rand);
+      const forma = formaLeggera(rand);
       const altezza = 5 + rand() * 5;
       const mm = mezzoLato({ tipo: forma[0], altezza });
       if (indice.distanza(px, pz, mm) < 0.8 + 2.2 * f) continue;
@@ -529,7 +545,7 @@ function giungla(ctx: Ctx): void {
       const cx = Math.min(l.maxX, Math.max(l.minX, px));
       if (px >= l.minX && pz < frontNord(cx)) continue;
       if (pz >= bancaSud(cx)) continue;
-      const [tipo, variante] = formaCasuale(rand);
+      const [tipo, variante] = formaLeggera(rand);
       ctx.visive.push({
         tipo,
         variante,
@@ -563,21 +579,21 @@ function fiume(ctx: Ctx): void {
     // la massa dietro sporge di 0,6 m nei tratti vicini: nessuna fessura tra un tratto e l'altro
     scatola(
       ctx,
-      q.rett(Math.max(0, t.da - 0.6), Math.min(q.lunghezza, t.a + 0.6), 0, fila - 1.4),
+      q.rett(Math.max(0, t.da - 0.6), Math.min(q.lunghezza, t.a + 0.6), 0, fila - 2.2),
       FONDO,
       sopra + 0.1 + rand() * 0.5,
     );
     // blocchi davanti, a catena con 0,5 m di sovrapposizione
     for (let u = t.da; u < t.a - 0.5;) {
-      let u1 = u + 3 + rand() * 3;
-      if (t.a - u1 < 2.5) u1 = t.a;
-      const davanti = fila - rand();
-      const prof = 2.2 + rand();
+      let u1 = u + 2 + rand() * 2.5;
+      if (t.a - u1 < 2) u1 = t.a;
+      const davanti = fila - rand() * 2;
+      const prof = 2.6 + rand() * 1.2;
       scatola(
         ctx,
         q.rett(u, u1, Math.max(0, davanti - prof), davanti),
         FONDO,
-        sopra + 0.1 + rand() * 2,
+        sopra + 0.1 + rand() * 2.8,
       );
       u = u1 - 0.5;
     }
@@ -600,7 +616,7 @@ function fiume(ctx: Ctx): void {
   const larga = l.maxX + ORIZZONTE_GIUNGLA - x0;
   const quante = Math.round((larga * 25) / 30);
   for (let k = 0; k < quante; k++) {
-    const [tipo, variante] = formaCasuale(rand);
+    const [tipo, variante] = formaLeggera(rand);
     ctx.visive.push({
       tipo,
       variante,
