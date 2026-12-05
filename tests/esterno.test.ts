@@ -114,3 +114,21 @@ describe('livello senza esterno', () => {
     expect(solidi[0]!.min).toEqual({ x: -5, y: -1, z: -5 });
   });
 });
+
+describe('id riservati', () => {
+  it('rifiuta una scatola del livello con id da 9000 in su', () => {
+    const livello = {
+      partenza: { x: 0, y: 0, z: 0 },
+      scatole: [
+        {
+          id: 9100,
+          tipo: 'fisso',
+          posizione: { x: 0, y: -0.5, z: 0 },
+          dimensioni: { x: 10, y: 1, z: 10 },
+          colore: '#112233',
+        },
+      ],
+    };
+    expect(() => validateLevel(livello)).toThrow(/riservati/);
+  });
+});

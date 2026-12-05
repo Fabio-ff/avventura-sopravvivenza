@@ -60,6 +60,9 @@ export function validateLevel(raw: unknown): LevelData {
     if (typeof o.id !== 'number' || !Number.isInteger(o.id))
       throw new Error(`Scatola #${i}: il campo "id" manca o non è un intero`);
     if (ids.has(o.id)) throw new Error(`Scatola ${o.id}: l'id è duplicato`);
+    // da 9000 in su gli id sono riservati alle scatole generate (suolo, sicurezza, confini, foresta)
+    if (o.id >= 9000)
+      throw new Error(`Scatola ${o.id}: gli id da 9000 in su sono riservati alle scatole generate`);
     ids.add(o.id);
     const ctx = `Scatola ${o.id}`;
     if (typeof o.tipo !== 'string' || !KINDS.includes(o.tipo as SolidKind))
