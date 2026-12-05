@@ -2,16 +2,20 @@
 // a ogni frame. Solo aspetto: le collisioni sono in `foresta.ts`. Nessuna allocazione per frame.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { zollaDi } from './foresta';
+import { centroZolla, LATO_ZOLLA, zollaDi } from './foresta';
 import type { Piantina } from './vegetazione';
 
 /** Quota a cui poggiano le piante (il suolo vero). */
 const QUOTA_SUOLO = 0;
-/** Lato di una zolla (m): deve coincidere con `zollaDi`. */
-const LATO_ZOLLA = 60;
 /** Oltre questa distanza dalla camera (più mezza diagonale della zolla) la zolla non si disegna. */
 const DISTANZA_DISEGNO = 90;
 const MEZZA_DIAGONALE = (LATO_ZOLLA * Math.SQRT2) / 2;
+const LIMITE_DISEGNO = DISTANZA_DISEGNO + MEZZA_DIAGONALE;
+
+/** Vero se la zolla col centro in (cx, cz) può avere qualcosa a meno di 90 m dalla camera. */
+export function zollaInVista(cx: number, cz: number, camera: { x: number; z: number }): boolean {
+  return Math.hypot(cx - camera.x, cz - camera.z) <= LIMITE_DISEGNO;
+}
 
 export interface Piante {
   group: THREE.Group;
@@ -123,7 +127,7 @@ export function creaPiante(piante: readonly Piantina[]): Piante {
     const mesh = new THREE.InstancedMesh(geo[forma]!, material, lista.length);
     lista.forEach((p, i) => {
       q.setFromAxisAngle(up, p.rotazione);
-      pos.set(p.x, QUOTA_SUOLO - (p.tipo === 'roccia' ? 0.1 : 0), p.z);
+      pos.set(p.x, QUOTA_SUOLO + (p.quota ?? 0) - (p.tipo === 'roccia' ? 0.1 : 0), p.z);
       sc.set(p.altezza, p.altezza, p.altezza);
       m.compose(pos, q, sc);
       mesh.setMatrixAt(i, m);
@@ -133,16 +137,15 @@ export function creaPiante(piante: readonly Piantina[]): Piante {
     mesh.instanceMatrix.needsUpdate = true;
     mesh.computeBoundingSphere();
     group.add(mesh);
-    const [zx, zz] = zolla.split(',').map(Number) as [number, number];
-    zolle.push({ mesh, cx: (zx + 0.5) * LATO_ZOLLA, cz: (zz + 0.5) * LATO_ZOLLA });
+    const c = centroZolla(zolla);
+    zolle.push({ mesh, cx: c.x, cz: c.z });
   }
-  const limite = DISTANZA_DISEGNO + MEZZA_DIAGONALE;
   return {
     group,
     update(camera) {
       for (let i = 0; i < zolle.length; i++) {
         const z = zolle[i]!;
-        z.mesh.visible = Math.hypot(z.cx - camera.x, z.cz - camera.z) <= limite;
+        z.mesh.visible = zollaInVista(z.cx, z.cz, camera);
       }
     },
   };

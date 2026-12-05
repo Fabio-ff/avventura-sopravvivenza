@@ -1,5 +1,6 @@
 // Dal file del livello alle scatole di collisione e alle mesh. La validazione è pura.
 import * as THREE from 'three';
+import { generaConfini, type Confini } from './confini';
 import { disponiForesta, solidiForesta } from './foresta';
 import { muriDiSicurezza, solidiSuolo, validateEsterno, type Esterno } from './esterno';
 import { createMover, placeMover, validateMoto, type Moto, type Mover } from './movers';
@@ -127,10 +128,26 @@ export function improntaPalestra(level: LevelData): Rettangolo {
 }
 
 const pianteInCache = new WeakMap<LevelData, Piantina[]>();
+const confiniInCache = new WeakMap<LevelData, Confini>();
+
+/** Id da cui partono le scatole delle piante dei confini (la foresta parte da 100000). */
+export const ID_PIANTE_CONFINI = 120000;
+
+/** Confini naturali del livello (null senza `esterno`); si tengono in memoria come la foresta. */
+export function confiniDelLivello(level: LevelData): Confini | null {
+  if (!level.esterno) return null;
+  let c = confiniInCache.get(level);
+  if (!c) {
+    c = generaConfini(level.esterno);
+    confiniInCache.set(level, c);
+  }
+  return c;
+}
 
 /**
  * Piante e rocce dell'esterno (vuote senza `esterno`). I luoghi sono le scatole del livello che
- * non stanno dentro l'impronta della palestra: la foresta li lascia liberi. Il risultato si tiene
+ * non stanno dentro l'impronta della palestra, e i confini occupano le loro fasce: la foresta li
+ * lascia liberi. Il risultato si tiene
  * in memoria, così scatole e disegno usano la stessa foresta.
  */
 export function pianteDelLivello(level: LevelData): readonly Piantina[] {
@@ -150,7 +167,7 @@ export function pianteDelLivello(level: LevelData): readonly Piantina[] {
         maxZ: b.posizione.z + b.dimensioni.z / 2,
       }))
       .filter((r) => !dentro(r));
-    piante = disponiForesta(e, vietati);
+    piante = disponiForesta(e, [...vietati, ...confiniDelLivello(level)!.occupato]);
     pianteInCache.set(level, piante);
   }
   return piante;
@@ -189,7 +206,7 @@ export function toSolids(level: LevelData): Solid[] {
 }
 
 export interface BuiltLevel {
-  /** Tutte le scatole: quelle del livello, il suolo, i muri di sicurezza, poi la foresta. */
+  /** Tutte le scatole: quelle del livello, il suolo, i muri di sicurezza, la foresta e i confini. */
   solids: Solid[];
   /** Le scatole `fisso` di `solids`: vanno nella griglia. */
   fissi: Solid[];
@@ -212,13 +229,16 @@ export interface BuiltLevel {
 /** Costruisce scatole e mesh. Le mesh di `spingibile` e `pericolo` seguono il rispettivo `Solid`. */
 export function buildLevel(level: LevelData): BuiltLevel {
   const delLivello = toSolids(level);
-  // suolo, muri di sicurezza e foresta non hanno mesh qui: li disegna l'ambientazione
+  // suolo, muri di sicurezza, foresta e confini non hanno mesh qui: li disegna l'ambientazione
+  const confini = confiniDelLivello(level);
   const solids = level.esterno
     ? [
         ...delLivello,
         ...solidiSuolo(level.esterno),
         ...muriDiSicurezza(level.esterno.limiti),
         ...solidiForesta(pianteDelLivello(level)),
+        ...confini!.solidi,
+        ...solidiForesta(confini!.piante, ID_PIANTE_CONFINI),
       ]
     : delLivello;
   const group = new THREE.Group();
