@@ -9,7 +9,7 @@ import {
   type LevelData,
 } from './build-level';
 import { LARGHEZZA_FIUME_OLTRE } from './confini';
-import { COLORE_PIETRA, creaConfiniMesh } from './confini-mesh';
+import { creaConfiniMesh } from './confini-mesh';
 import { buchiSuolo, QUOTA_LETTO, rettangoliSuolo, type Punto } from './esterno';
 import { loadEnvTexture, tinta } from './materiali';
 import { TILE } from './uv-mondo';
@@ -329,16 +329,9 @@ export function createAmbiente(level: LevelData): Ambiente {
       fiume = { onde, materiale };
     }
 
-    // pareti, massi, tronchi caduti e canneti
+    // pareti, massi, tronchi caduti e canneti (roccia a facce piatte, senza texture)
     confini = creaConfiniMesh(confiniDelLivello(level)!);
     group.add(confini.group);
-    const mat = confini.materialePietra;
-    void loadEnvTexture('pietra', 4).then((texture) => {
-      if (!texture) return;
-      mat.map = texture;
-      mat.color.copy(tinta('#' + COLORE_PIETRA.toString(16).padStart(6, '0'), 0.5));
-      mat.needsUpdate = true;
-    });
   } else {
     group.add(terreno(perimetro, 45));
   }

@@ -1,22 +1,24 @@
-// Disegno dei confini: pareti, massi e tronchi caduti uniti per zolla (texture `pietra` con UV di
-// mondo), canneti del fiume. Solo aspetto: le collisioni sono in `confini.ts`. Nessuna allocazione
-// per frame.
+// Disegno dei confini: roccia irregolare (facce piatte, colori a vertice grigi e bruni, muschio in
+// cima) al posto delle scatole di pareti e massi, tronchi caduti come cilindri, canneti. Tutto unito
+// per zolla; le collisioni restano le scatole di `confini.ts`. Nessuna allocazione per frame.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Canneto, Confini } from './confini';
 import { centroZolla, zollaDi } from './foresta';
 import { zollaInVista } from './piante-mesh';
-import { worldBoxUVs } from './uv-mondo';
+import type { Solid } from './solids';
 
-/** Colore delle pietre prima che la texture si carichi (e tinta della texture dopo). */
-export const COLORE_PIETRA = 0xb4bac2;
-const COLORE_LEGNO = [0.55, 0.36, 0.2] as const;
 const STELI_PER_CIUFFO = 5;
+/** Quanto la roccia della parete sporge oltre la scatola (m): ogni faccia visibile resta coperta. */
+const MARGINE_PARETE = 0.05;
+const SPORGENZA_PARETE = 0.3;
+const GRIGIO = [0.46, 0.45, 0.43] as const;
+const BRUNO = [0.42, 0.33, 0.24] as const;
+const MUSCHIO = [0.36, 0.5, 0.24] as const;
+const COLORE_TRONCO = [0.45, 0.3, 0.17] as const;
 
 export interface ConfiniMesh {
   group: THREE.Group;
-  /** Materiale della pietra: l'ambientazione vi mette la texture quando è pronta. */
-  materialePietra: THREE.MeshLambertMaterial;
   /** Da chiamare a ogni frame: spegne le zolle troppo lontane dalla camera. */
   update(camera: THREE.Vector3): void;
 }
@@ -27,20 +29,200 @@ interface Zolla {
   cz: number;
 }
 
-/** Numero pseudo-casuale 0..1 stabile per intero (variazione di tinta senza `Math.random`). */
-function varia(n: number): number {
-  const h = Math.imul(n + 1, 0x9e3779b1) ^ Math.imul(n + 7, 0x85ebca6b);
+/** Numero 0..1 stabile per un punto e un seme: due vertici nello stesso punto si spostano uguale. */
+function caso(x: number, y: number, z: number, seme: number): number {
+  let h =
+    Math.imul(Math.round(x * 1000), 0x27d4eb2d) ^
+    Math.imul(Math.round(y * 1000), 0x165667b1) ^
+    Math.imul(Math.round(z * 1000), 0x9e3779b1) ^
+    Math.imul(seme + 1, 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
+  h = Math.imul(h ^ (h >>> 12), 0x297a2d39);
   return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
 }
 
-function coloraTutto(g: THREE.BufferGeometry, r: number, gr: number, b: number): void {
-  const n = g.attributes.position!.count;
-  const colors = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) colors.set([r, gr, b], i * 3);
-  g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+const mescola = (
+  a: readonly [number, number, number],
+  b: readonly [number, number, number],
+  t: number,
+): [number, number, number] => [
+  a[0] + (b[0] - a[0]) * t,
+  a[1] + (b[1] - a[1]) * t,
+  a[2] + (b[2] - a[2]) * t,
+];
+
+/** Finisce una geometria: senza indice, normali piatte, nessun UV (si uniscono tutte insieme). */
+function pronta(g: THREE.BufferGeometry, facce = 0, seme = 0): THREE.BufferGeometry {
+  g.deleteAttribute('uv');
+  const out = g.index ? g.toNonIndexed() : g;
+  out.computeVertexNormals();
+  if (facce > 0) {
+    // un colore per faccia (media dei tre vertici, con una variazione): facce ben distinte
+    const c = out.attributes.color as THREE.BufferAttribute;
+    for (let t = 0; t < c.count / 3; t++) {
+      const f = 1 - facce / 2 + facce * caso(t, 1, 2, seme + 17);
+      for (let k = 0; k < 3; k++) {
+        const r = (c.getX(t * 3) + c.getX(t * 3 + 1) + c.getX(t * 3 + 2)) / 3;
+        const gg = (c.getY(t * 3) + c.getY(t * 3 + 1) + c.getY(t * 3 + 2)) / 3;
+        const b = (c.getZ(t * 3) + c.getZ(t * 3 + 1) + c.getZ(t * 3 + 2)) / 3;
+        c.setXYZ(t * 3 + k, r * f, gg * f, b * f);
+      }
+    }
+  }
+  return out;
 }
 
-/** Pareti, massi e tronchi caduti in una mesh per zolla; le pietre prendono la texture a ogni zolla. */
+const segmenti = (misura: number, passo: number, max: number): number =>
+  Math.min(max, Math.max(1, Math.ceil(misura / passo)));
+
+/**
+ * Roccia al posto di una scatola. `parete`: la roccia copre la scatola (sporge da 0,05 a 0,3 m), le cime
+ * dei muri alti sono frastagliate. `masso`: forma tondeggiante, anche più piccola della scatola.
+ * `massa`: come un masso ma poco arrotondata. Spigoli arrotondati, vertici spostati dal seme,
+ * verde muschio sulle facce in alto.
+ */
+function roccia(
+  s: Solid,
+  tipo: 'parete' | 'massa' | 'masso',
+  centro: { x: number; y: number; z: number },
+  size: { x: number; y: number; z: number },
+): THREE.BufferGeometry {
+  const seme = s.id;
+  const margine = tipo === 'parete' ? MARGINE_PARETE : 0;
+  const hx = size.x / 2 + margine;
+  const hy = size.y / 2 + margine / 2;
+  const hz = size.z / 2 + margine;
+  const passo = tipo === 'masso' ? 1.4 : 2;
+  const max = tipo === 'masso' ? 6 : 12;
+  const g = new THREE.BoxGeometry(
+    2 * hx,
+    2 * hy,
+    2 * hz,
+    segmenti(2 * hx, passo, max),
+    segmenti(2 * hy, passo, max - 2),
+    segmenti(2 * hz, passo, max),
+  );
+  const minH = Math.min(hx, hy, hz);
+  const raggio =
+    tipo === 'masso' ? 0.85 * minH : tipo === 'massa' ? 0.3 * minH : Math.min(0.3, minH);
+  const sporge = tipo === 'parete' ? SPORGENZA_PARETE : tipo === 'masso' ? 0.12 : 0.3;
+  const alto = size.y > 3 && tipo === 'parete' ? 1.6 : tipo === 'parete' ? 0.1 : 0.25;
+  const base = mescola(GRIGIO, BRUNO, caso(0, 0, 0, seme));
+  const pos = g.attributes.position as THREE.BufferAttribute;
+  const n = pos.count;
+  const colori = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const px = pos.getX(i);
+    const py = pos.getY(i);
+    const pz = pos.getZ(i);
+    // arrotonda gli spigoli: il punto resta dentro la scatola
+    const ix = Math.max(-(hx - raggio), Math.min(hx - raggio, px));
+    const iy = Math.max(-(hy - raggio), Math.min(hy - raggio, py));
+    const iz = Math.max(-(hz - raggio), Math.min(hz - raggio, pz));
+    let dx = px - ix;
+    let dy = py - iy;
+    let dz = pz - iz;
+    const len = Math.hypot(dx, dy, dz);
+    let x = px;
+    let y = py;
+    let z = pz;
+    if (len > 1e-9 && raggio > 0) {
+      x = ix + (dx / len) * raggio;
+      y = iy + (dy / len) * raggio;
+      z = iz + (dz / len) * raggio;
+    } else {
+      dx = Math.abs(px) / hx > 0.999 ? Math.sign(px) : 0;
+      dy = Math.abs(py) / hy > 0.999 ? Math.sign(py) : 0;
+      dz = Math.abs(pz) / hz > 0.999 ? Math.sign(pz) : 0;
+    }
+    // spostamento in fuori (lungo la normale), uguale per i vertici nello stesso punto
+    const r1 = caso(px, py, pz, seme);
+    const norma = Math.hypot(dx, dy, dz);
+    if (norma > 1e-9) {
+      const spinta = (sporge * r1) / norma;
+      x += dx * spinta;
+      y += dy * spinta;
+      z += dz * spinta;
+    }
+    const sopra = py > hy - 1e-4;
+    if (sopra) y += alto * caso(px, 7, pz, seme + 3);
+    pos.setXYZ(i, x + centro.x, y + centro.y, z + centro.z);
+    // colore: più scuro in basso, venature casuali, muschio in cima
+    const t = (py + hy) / (2 * hy);
+    const v = 0.86 + 0.14 * t + (caso(px, py, pz, seme + 11) - 0.5) * 0.14;
+    let c: [number, number, number] = [base[0] * v, base[1] * v, base[2] * v];
+    if (sopra || t > 0.85) c = mescola(c, MUSCHIO, 0.25 + 0.4 * caso(px, 3, pz, seme + 5));
+    colori.set(c, i * 3);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(colori, 3));
+  return pronta(g, 0.3, seme);
+}
+
+/** Punte di roccia sulla cima dei muri alti: restano dentro la pianta della scatola, inclinate. */
+function punte(
+  s: Solid,
+  centro: { x: number; z: number },
+  size: { x: number; z: number },
+  cima: number,
+): THREE.BufferGeometry[] {
+  const out: THREE.BufferGeometry[] = [];
+  const quante = Math.ceil(Math.max(size.x, size.z) / 7);
+  for (let k = 0; k < quante; k++) {
+    const r = (i: number): number => caso(k, i, 0, s.id + 101);
+    const a = 1.2 + 1.4 * r(1);
+    const b = 1.4 + 2.2 * r(2);
+    const c = 1.2 + 1.2 * r(3);
+    if (size.x / 2 < a + 0.1 || size.z / 2 < c + 0.1) continue;
+    const g = new THREE.IcosahedronGeometry(1, 1);
+    const pos = g.attributes.position as THREE.BufferAttribute;
+    const m = new THREE.Matrix4().compose(
+      new THREE.Vector3(
+        centro.x + (r(4) * 2 - 1) * (size.x / 2 - a),
+        cima - 0.4,
+        centro.z + (r(5) * 2 - 1) * (size.z / 2 - c),
+      ),
+      new THREE.Quaternion().setFromEuler(
+        new THREE.Euler((r(6) - 0.5) * 0.5, r(7) * Math.PI, (r(8) - 0.5) * 0.5),
+      ),
+      new THREE.Vector3(a, b, c),
+    );
+    const colori = new Float32Array(pos.count * 3);
+    for (let i = 0; i < pos.count; i++) {
+      const f = 1 + (caso(pos.getX(i), pos.getY(i), pos.getZ(i), s.id + k) - 0.5) * 0.35;
+      pos.setXYZ(i, pos.getX(i) * f, pos.getY(i) * f, pos.getZ(i) * f);
+      const col = mescola(mescola(GRIGIO, BRUNO, r(9)), MUSCHIO, pos.getY(i) > 0.4 ? 0.3 : 0);
+      colori.set(col, i * 3);
+    }
+    g.applyMatrix4(m);
+    g.setAttribute('color', new THREE.BufferAttribute(colori, 3));
+    out.push(pronta(g, 0.3, s.id + k));
+  }
+  return out;
+}
+
+/** Tronco caduto: un cilindro marrone coricato lungo z dentro la scatola. */
+function tronco(
+  s: Solid,
+  centro: { x: number; y: number; z: number },
+  size: { x: number; y: number; z: number },
+): THREE.BufferGeometry {
+  const raggio = Math.min(size.x, size.y) / 2;
+  const g = new THREE.CylinderGeometry(raggio, raggio * 0.9, size.z, 8, 1);
+  g.rotateX(Math.PI / 2);
+  const pos = g.attributes.position as THREE.BufferAttribute;
+  const colori = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    const f = 1 + (caso(pos.getX(i), pos.getY(i), pos.getZ(i), s.id) - 0.5) * 0.12;
+    pos.setXYZ(i, pos.getX(i) * f, pos.getY(i) * f, pos.getZ(i));
+    const v = 0.85 + 0.3 * caso(Math.round(pos.getX(i) * 4), 0, Math.round(pos.getY(i) * 4), s.id);
+    colori.set([COLORE_TRONCO[0] * v, COLORE_TRONCO[1] * v, COLORE_TRONCO[2] * v], i * 3);
+  }
+  g.translate(centro.x, centro.y - (size.y / 2 - raggio), centro.z);
+  g.setAttribute('color', new THREE.BufferAttribute(colori, 3));
+  return pronta(g);
+}
+
+/** Pareti, massi e tronchi caduti: roccia irregolare, unita in una mesh per zolla. */
 function scatole(
   confini: Confini,
   materiale: THREE.Material,
@@ -55,18 +237,13 @@ function scatole(
       y: (s.min.y + s.max.y) / 2,
       z: (s.min.z + s.max.z) / 2,
     };
-    const g = new THREE.BoxGeometry(size.x, size.y, size.z);
-    g.translate(centro.x, centro.y, centro.z);
-    g.setAttribute('uv', new THREE.BufferAttribute(worldBoxUVs(centro, size), 2));
-    if (confini.legni.has(s.id)) coloraTutto(g, ...COLORE_LEGNO);
-    else {
-      const v = 0.85 + 0.15 * varia(s.id);
-      coloraTutto(g, v, v, v);
-    }
+    const tipo = confini.tipi.get(s.id) ?? 'parete';
+    const parti = tipo === 'legno' ? [tronco(s, centro, size)] : [roccia(s, tipo, centro, size)];
+    if (tipo === 'parete' && size.y >= 6) parti.push(...punte(s, centro, size, s.max.y));
     const chiave = zollaDi(centro.x, centro.z);
     const lista = perZolla.get(chiave);
-    if (lista) lista.push(g);
-    else perZolla.set(chiave, [g]);
+    if (lista) lista.push(...parti);
+    else perZolla.set(chiave, parti);
   }
   for (const [chiave, lista] of perZolla) {
     const geo = mergeGeometries(lista, false);
@@ -124,19 +301,32 @@ function canneti(
   }
 }
 
+/** Numero pseudo-casuale 0..1 stabile per intero (variazione di tinta senza `Math.random`). */
+function varia(n: number): number {
+  const h = Math.imul(n + 1, 0x9e3779b1) ^ Math.imul(n + 7, 0x85ebca6b);
+  return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
+}
+
+function coloraTutto(g: THREE.BufferGeometry, r: number, gr: number, b: number): void {
+  const n = g.attributes.position!.count;
+  const colors = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) colors.set([r, gr, b], i * 3);
+  g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+}
+
 /** Disegna pareti, massi, tronchi caduti e canneti dei confini. */
 export function creaConfiniMesh(confini: Confini): ConfiniMesh {
   const group = new THREE.Group();
   const zolle: Zolla[] = [];
-  const materialePietra = new THREE.MeshLambertMaterial({
-    vertexColors: true,
-    color: COLORE_PIETRA,
-  });
-  scatole(confini, materialePietra, zolle, group);
+  scatole(
+    confini,
+    new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
+    zolle,
+    group,
+  );
   canneti(confini.canneti, new THREE.MeshLambertMaterial({ vertexColors: true }), zolle, group);
   return {
     group,
-    materialePietra,
     update(camera) {
       for (let i = 0; i < zolle.length; i++) {
         const z = zolle[i]!;

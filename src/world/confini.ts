@@ -5,6 +5,12 @@ import { distanzaSentiero, mezzoLato } from './foresta';
 import { box, type Solid } from './solids';
 import { BASE_CHIOMA, rng, type Piantina, type Rettangolo, type TipoPianta } from './vegetazione';
 
+/**
+ * Come si disegna una scatola dei confini: `parete` (gradoni e muro: roccia che copre la scatola),
+ * `massa` (massa di roccia dietro la fila del fiume), `masso` (masso tondeggiante), `legno` (tronco caduto).
+ */
+export type TipoScatola = 'parete' | 'massa' | 'masso' | 'legno';
+
 /** Un ciuffo di canne (solo aspetto): dove sta e quanto è alto. */
 export interface Canneto {
   x: number;
@@ -20,8 +26,8 @@ export interface Confini {
   visive: Piantina[];
   /** Zone (x, z) che la foresta deve lasciare libere. */
   occupato: Rettangolo[];
-  /** Id delle scatole di `solidi` che sono tronchi caduti (si disegnano in legno). */
-  legni: ReadonlySet<number>;
+  /** Come si disegna ogni scatola di `solidi` (per id). */
+  tipi: ReadonlyMap<number, TipoScatola>;
   /** Canneti solo visivi lungo la riva e davanti ai massi del fiume. */
   canneti: Canneto[];
 }
@@ -227,12 +233,18 @@ interface Ctx {
   piante: Piantina[];
   visive: Piantina[];
   occupato: Rettangolo[];
-  legni: Set<number>;
+  tipi: Map<number, TipoScatola>;
   canneti: Canneto[];
   prossimoId: number;
 }
 
-function scatola(ctx: Ctx, r: Rettangolo, y0: number, y1: number): Solid {
+function scatola(
+  ctx: Ctx,
+  r: Rettangolo,
+  y0: number,
+  y1: number,
+  tipo: TipoScatola = 'parete',
+): Solid {
   const s = box(
     ctx.prossimoId++,
     'fisso',
@@ -240,6 +252,7 @@ function scatola(ctx: Ctx, r: Rettangolo, y0: number, y1: number): Solid {
     { x: r.maxX, y: y1, z: r.maxZ },
   );
   ctx.solidi.push(s);
+  ctx.tipi.set(s.id, tipo);
   return s;
 }
 
@@ -335,7 +348,13 @@ function parete(ctx: Ctx, lato: 'nord' | 'est'): void {
       const d = r + 3 + rand() * 3;
       if (massi.some((m) => Math.hypot(q.punto(u, d).x - m.x, q.punto(u, d).z - m.z) < 4)) continue;
       massi.push(q.punto(u, d));
-      scatola(ctx, q.rett(u - lato1 / 2, u + lato1 / 2, d - prof / 2, d + prof / 2), FONDO, h);
+      scatola(
+        ctx,
+        q.rett(u - lato1 / 2, u + lato1 / 2, d - prof / 2, d + prof / 2),
+        FONDO,
+        h,
+        'masso',
+      );
     }
     // qualche albero ai piedi, lontano dai massi
     if (rand() < 0.5) {
@@ -505,6 +524,7 @@ function giungla(ctx: Ctx): void {
         { minX: c.x - lato / 2, maxX: c.x + lato / 2, minZ: c.z - lato / 2, maxZ: c.z + lato / 2 },
         quotaIn(c.x, c.z) ?? FONDO,
         h,
+        'masso',
       );
     }
     s += m + varco + m2;
@@ -524,13 +544,13 @@ function giungla(ctx: Ctx): void {
       const zc = z0 + 3.5 + lungo / 2 + rand() * (t.a - t.da - 7 - lungo);
       if (zc + lungo / 2 < bancaSud(x) - 1 && zc - lungo / 2 > frontNord(x) + 1) {
         const xc = x + 3;
-        const s = scatola(
+        scatola(
           ctx,
           { minX: xc - 0.3, maxX: xc + 0.3, minZ: zc - lungo / 2, maxZ: zc + lungo / 2 },
           0,
           0.6,
+          'legno',
         );
-        ctx.legni.add(s.id);
       }
     }
 
@@ -596,6 +616,7 @@ function fiume(ctx: Ctx): void {
       q.rett(Math.max(0, t.da - 0.6), Math.min(q.lunghezza, t.a + 0.6), 0, fila - 2.2),
       FONDO,
       sopra + 0.1 + rand() * 0.5,
+      'massa',
     );
     // blocchi davanti, a catena con 0,5 m di sovrapposizione
     for (let u = t.da; u < t.a - 0.5;) {
@@ -608,6 +629,7 @@ function fiume(ctx: Ctx): void {
         q.rett(u, u1, Math.max(0, davanti - prof), davanti),
         FONDO,
         sopra + 0.1 + rand() * 2.8,
+        'masso',
       );
       u = u1 - 0.5;
     }
@@ -654,7 +676,7 @@ export function generaConfini(e: Esterno): Confini {
     piante: [],
     visive: [],
     occupato: [],
-    legni: new Set(),
+    tipi: new Map(),
     canneti: [],
     prossimoId: ID_CONFINI,
   };
@@ -667,7 +689,7 @@ export function generaConfini(e: Esterno): Confini {
     piante: ctx.piante,
     visive: ctx.visive,
     occupato: ctx.occupato,
-    legni: ctx.legni,
+    tipi: ctx.tipi,
     canneti: ctx.canneti,
   };
 }
