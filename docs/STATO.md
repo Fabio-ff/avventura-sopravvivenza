@@ -44,7 +44,7 @@
   suolo vero. Mai provato a mano: uscire dai cancelli, camminare fino a un limite, "Riprova!" da lontano,
   l'aspetto del prato e il piano finto oltre i limiti a schermo.
 
-- Esterno esplorabile, Task 2 (branch `esterno/foresta`): foresta solida. 4.200 tra alberi e palme e 700 rocce
+- Esterno esplorabile, Task 2 (branch `esterno/foresta`): foresta solida. 3.500 tra alberi e palme e 700 rocce
   (seme del livello, densità variabile con un rumore a bassa frequenza), una scatola di collisione per pianta
   (tronchi `sottile`: la camera e gli occlusori li ignorano; rocce alte al massimo 1 m). Radure e sentieri
   in `level.json` (già con i posti dei luoghi del Task 4), tronchi a 2 m l'uno dall'altro, nessuna chioma sotto
