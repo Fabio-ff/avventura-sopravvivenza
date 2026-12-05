@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import levelJson from '../src/missions/palestra/level.json';
 import { validateLevel } from '../src/world/build-level';
-import { generaConfini, profiliConfini, profiloRientro } from '../src/world/confini';
+import { generaConfini, profiliConfini, profiloFiume, profiloRientro } from '../src/world/confini';
+import { solidiForesta } from '../src/world/foresta';
 import { celleSenzaRitorno } from '../src/world/raggiungibile';
 import { rettangoliSuolo } from '../src/world/esterno';
 import { box, type Solid } from '../src/world/solids';
@@ -117,8 +118,8 @@ describe('parete di roccia (nord ed est)', () => {
   it('i gradoni bassi hanno alzate di 0,8 m e oltre le alzate superano i 3 m', () => {
     for (const lato of ['nord', 'est'] as const) {
       for (const t of profili[lato]) {
-        // nell'angolo nord-est le due pareti si sovrappongono (fino a 25 m dal limite)
-        if (lato === 'nord' ? t.a > 400 - 26 : t.da < 26) continue;
+        // negli angoli la parete si sovrappone all'altra o alla giungla (fino a 25 m dal limite)
+        if (lato === 'nord' ? t.a > 400 - 26 || t.da < 26 : t.da < 26) continue;
         const q = scalini(lato, (t.da + t.a) / 2, t.rientro);
         // 0,8 e 1,6 sempre; 2,4 in un tratto su tre; poi la parete
         expect(q.length, `${lato} ${t.da}`).toBeGreaterThanOrEqual(3);
@@ -131,5 +132,79 @@ describe('parete di roccia (nord ed est)', () => {
         expect(q[q.length - 1]!).toBeGreaterThanOrEqual(10);
       }
     }
+  });
+});
+
+/** Distanza (x, z) dal rettangolo in pianta di una scatola. */
+function distanzaScatola(s: Solid, x: number, z: number): number {
+  return Math.hypot(Math.max(s.min.x - x, 0, x - s.max.x), Math.max(s.min.z - z, 0, z - s.max.z));
+}
+
+/** Rientro del lato nord in x. */
+function frontNord(x: number): number {
+  const u = x - L.minX;
+  return L.minZ + profili.nord.find((t) => u >= t.da && u <= t.a)!.rientro;
+}
+
+describe('giungla impenetrabile (ovest)', () => {
+  const tronchi = solidiForesta(confini.piante, 120000).filter((s) => s.max.y - s.min.y >= 3);
+  const vicino = (x: number, z: number): number =>
+    Math.min(...tronchi.map((s) => distanzaScatola(s, x, z)));
+
+  it('non ha varchi più larghi di 0,5 m lungo il profilo', () => {
+    const fiume = profiloFiume(esterno);
+    const fila = (x: number): number => {
+      const t = fiume.find((f) => x - L.minX >= f.da && x - L.minX <= f.a)!;
+      return L.maxZ - t.rientro + t.acqua;
+    };
+    const ovest = profili.ovest;
+    let controllati = 0;
+    ovest.forEach((t, i) => {
+      const x = L.minX + t.rientro;
+      const z0 = Math.max(L.minZ + t.da, frontNord(x));
+      const z1 = Math.min(L.minZ + t.a, fila(x) - 0.5);
+      for (let z = z0; z <= z1; z += 0.1) {
+        expect(vicino(x, z), `tratto ${i} z=${z.toFixed(1)}`).toBeLessThanOrEqual(0.25 + 1e-6);
+        controllati++;
+      }
+      // il raccordo con il tratto vicino
+      const succ = ovest[i + 1];
+      if (succ) {
+        const x2 = L.minX + succ.rientro;
+        const z = L.minZ + t.a;
+        for (let xx = Math.min(x, x2); xx <= Math.max(x, x2); xx += 0.1) {
+          if (z < frontNord(xx)) continue;
+          expect(vicino(xx, z), `raccordo ${i} x=${xx.toFixed(1)}`).toBeLessThanOrEqual(
+            0.25 + 1e-6,
+          );
+        }
+      }
+    });
+    expect(controllati).toBeGreaterThan(3000);
+  });
+
+  it('si infittisce nei 20 m prima del confine', () => {
+    let area = 0;
+    let dentro = 0;
+    for (const t of profili.ovest) area += (t.a - t.da) * 20;
+    for (const p of confini.piante) {
+      const z = p.z - L.minZ;
+      const t = profili.ovest.find((q) => z >= q.da && z <= q.a);
+      if (t && p.x >= L.minX + t.rientro && p.x <= L.minX + t.rientro + 20) dentro++;
+    }
+    const densitaForesta =
+      (esterno.alberi + esterno.rocce) / ((L.maxX - L.minX) * (L.maxZ - L.minZ));
+    expect(dentro / area).toBeGreaterThan(2 * densitaForesta);
+  });
+
+  it('tutte le scatole e le piante stanno dentro i limiti e gli id non si ripetono', () => {
+    const tutte = [...confini.solidi, ...solidiForesta(confini.piante, 120000)];
+    for (const s of tutte) {
+      expect(s.min.x).toBeGreaterThanOrEqual(L.minX - 1e-6);
+      expect(s.max.x).toBeLessThanOrEqual(L.maxX + 1e-6);
+      expect(s.min.z).toBeGreaterThanOrEqual(L.minZ - 1e-6);
+      expect(s.max.z).toBeLessThanOrEqual(L.maxZ + 1e-6);
+    }
+    expect(new Set(tutte.map((s) => s.id)).size).toBe(tutte.length);
   });
 });
