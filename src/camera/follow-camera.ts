@@ -89,10 +89,16 @@ const PITCH_PROBE_STEP = (5 * Math.PI) / 180;
 const VIEW_BLOCKERS: readonly SolidKind[] = ['fisso', 'spingibile', 'pericolo'];
 
 /** Primo impatto del segmento con una scatola che copre la vista; i tronchi `sottile` si ignorano. */
-function primoImpatto(from: Vec3, to: Vec3, solids: readonly Solid[]): number | null {
+function primoImpatto(
+  from: Vec3,
+  to: Vec3,
+  solids: readonly Solid[],
+  soloOpachi = false,
+): number | null {
   let best: number | null = null;
   for (const s of solids) {
     if (s.sottile || !VIEW_BLOCKERS.includes(s.kind)) continue;
+    if (soloOpachi && !s.opaco) continue;
     const t = segmentHitsSolid(from, to, s);
     if (t !== null && (best === null || t < best)) best = t;
   }
@@ -113,6 +119,8 @@ export function desiredDistance(
   pitch: number,
   solids: readonly Solid[],
   max = CAMERA_DISTANCE,
+  /** Conta solo le scatole `opaco` (quelle che non possono sfumare). */
+  soloOpachi = false,
 ): number {
   const d = cameraOffsetDir(yaw, pitch);
   // destra = orizzontale e perpendicolare a d; su = perpendicolare a entrambi
@@ -142,12 +150,15 @@ export function desiredDistance(
     rayTo.x = rayFrom.x + d.x * max;
     rayTo.y = rayFrom.y + d.y * max;
     rayTo.z = rayFrom.z + d.z * max;
-    const t = primoImpatto(rayFrom, rayTo, solids);
+    const t = primoImpatto(rayFrom, rayTo, solids, soloOpachi);
     if (t !== null && t < best) best = t;
   }
   if (best >= 1) return max;
   return Math.min(max, Math.max(0, best * max - WALL_MARGIN));
 }
+
+/** Distanza minima della camera davanti a una roccia che non sfuma (mai dentro il personaggio). */
+export const DISTANZA_MIN_OPACO = 0.8;
 
 /** Isteresi: uscendo dal ripiego "oltre il muro" servono `MIN_DISTANCE` più questo margine. */
 export const FALLBACK_HYSTERESIS = 0.4;
@@ -191,7 +202,19 @@ export function desiredPose(
       best = { distance: dist, pitch: pp, throughWall: false };
     }
   }
-  return best ?? { distance: CAMERA_DISTANCE, pitch, throughWall: true };
+  if (best) return best;
+  // Nessuna inclinazione arriva a `minDistance`. Se a bloccare è una scatola che sfuma (muro della
+  // palestra) la camera resta oltre il muro. Se è roccia che non può sfumare, la camera sta davanti:
+  // inclinazione più alta tra quelle con più spazio, distanza accorciata ma mai sotto `DISTANZA_MIN_OPACO`.
+  if (desiredDistance(focus, yaw, pitch, solids, CAMERA_DISTANCE, true) >= CAMERA_DISTANCE)
+    return { distance: CAMERA_DISTANCE, pitch, throughWall: true };
+  let scelta: CameraPose = { distance: 0, pitch, throughWall: false };
+  for (let i = steps; i >= 0; i--) {
+    const pp = MIN_PITCH + i * PITCH_PROBE_STEP;
+    const dist = desiredDistance(focus, yaw, pp, solids, CAMERA_DISTANCE, true);
+    if (dist > scelta.distance + 1e-9) scelta = { distance: dist, pitch: pp, throughWall: false };
+  }
+  return { ...scelta, distance: Math.max(DISTANZA_MIN_OPACO, scelta.distance) };
 }
 
 /** Sotto questa distanza della camera il modello del personaggio sfuma fino a sparire. */

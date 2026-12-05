@@ -586,6 +586,1315 @@
       },
       "colore": "#b9b2a3",
       "materiale": "pietra"
+    },
+    {
+      "id": 200,
+      "nome": "laghetto: masso 1",
+      "tipo": "fisso",
+      "posizione": {
+        "x": -133.5,
+        "y": 0.6,
+        "z": -44.5
+      },
+      "dimensioni": {
+        "x": 2.2,
+        "y": 1.2,
+        "z": 2.4
+      },
+      "colore": "#9d9a92",
+      "forma": "roccia"
+    },
+    {
+      "id": 201,
+      "nome": "laghetto: masso 2",
+      "tipo": "fisso",
+      "posizione": {
+        "x": -106.5,
+        "y": 0.75,
+        "z": -37.0
+      },
+      "dimensioni": {
+        "x": 2.6,
+        "y": 1.5,
+        "z": 2.2
+      },
+      "colore": "#9d9a92",
+      "forma": "roccia"
+    },
+    {
+      "id": 202,
+      "nome": "laghetto: masso 3",
+      "tipo": "fisso",
+      "posizione": {
+        "x": -121.0,
+        "y": 0.5,
+        "z": -51.0
+      },
+      "dimensioni": {
+        "x": 2.8,
+        "y": 1.0,
+        "z": 2.0
+      },
+      "colore": "#9d9a92",
+      "forma": "roccia"
+    },
+    {
+      "id": 203,
+      "nome": "laghetto: masso 4",
+      "tipo": "fisso",
+      "posizione": {
+        "x": -116.0,
+        "y": 0.45,
+        "z": -29.5
+      },
+      "dimensioni": {
+        "x": 2.0,
+        "y": 0.9,
+        "z": 2.4
+      },
+      "colore": "#9d9a92",
+      "forma": "roccia"
+    },
+    {
+      "id": 210,
+      "nome": "guado: pietra 1",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 0.0,
+        "y": -0.15,
+        "z": 83.4
+      },
+      "dimensioni": {
+        "x": 1.2,
+        "y": 0.3,
+        "z": 1.2
+      },
+      "colore": "#9d9a92",
+      "forma": "roccia"
+    },
+    {
+      "id": 211,
+      "nome": "guado: pietra 2",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 0.0,
+        "y": -0.15,
+        "z": 85.0
+      },
+      "dimensioni": {
+        "x": 1.2,
+        "y": 0.3,
+        "z": 1.2
+      },
+      "colore": "#9d9a92",
+      "forma": "roccia"
+    },
+    {
+      "id": 212,
+      "nome": "guado: pietra 3",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 0.0,
+        "y": -0.15,
+        "z": 86.6
+      },
+      "dimensioni": {
+        "x": 1.2,
+        "y": 0.3,
+        "z": 1.2
+      },
+      "colore": "#9d9a92",
+      "forma": "roccia"
+    },
+    {
+      "id": 220,
+      "nome": "collina: gradone 1 ovest",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 114.0,
+        "y": 0.4,
+        "z": -60.0
+      },
+      "dimensioni": {
+        "x": 9.0,
+        "y": 0.8,
+        "z": 21.0
+      },
+      "colore": "#9d9a92",
+      "forma": "collina"
+    },
+    {
+      "id": 221,
+      "nome": "collina: gradone 1 est",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 126.0,
+        "y": 0.4,
+        "z": -60.0
+      },
+      "dimensioni": {
+        "x": 9.0,
+        "y": 0.8,
+        "z": 21.0
+      },
+      "colore": "#9d9a92",
+      "forma": "collina"
+    },
+    {
+      "id": 222,
+      "nome": "collina: gradone 1 centro",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 120.0,
+        "y": 0.4,
+        "z": -64.8
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 0.8,
+        "z": 11.4
+      },
+      "colore": "#9d9a92",
+      "forma": "collina"
+    },
+    {
+      "id": 223,
+      "nome": "collina: gradone 2 ovest",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 114.75,
+        "y": 0.8,
+        "z": -60.0
+      },
+      "dimensioni": {
+        "x": 7.5,
+        "y": 1.6,
+        "z": 18.0
+      },
+      "colore": "#9d9a92",
+      "forma": "collina"
+    },
+    {
+      "id": 224,
+      "nome": "collina: gradone 2 est",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 125.25,
+        "y": 0.8,
+        "z": -60.0
+      },
+      "dimensioni": {
+        "x": 7.5,
+        "y": 1.6,
+        "z": 18.0
+      },
+      "colore": "#9d9a92",
+      "forma": "collina"
+    },
+    {
+      "id": 225,
+      "nome": "collina: gradone 2 centro",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 120.0,
+        "y": 0.8,
+        "z": -64.05
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 1.6,
+        "z": 9.9
+      },
+      "colore": "#9d9a92",
+      "forma": "collina"
+    },
+    {
+      "id": 226,
+      "nome": "collina: gradone 3 ovest",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 115.5,
+        "y": 1.2,
+        "z": -60.0
+      },
+      "dimensioni": {
+        "x": 6.0,
+        "y": 2.4,
+        "z": 15.0
+      },
+      "colore": "#9d9a92",
+      "forma": "collina"
+    },
+    {
+      "id": 227,
+      "nome": "collina: gradone 3 est",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 124.5,
+        "y": 1.2,
+        "z": -60.0
+      },
+      "dimensioni": {
+        "x": 6.0,
+        "y": 2.4,
+        "z": 15.0
+      },
+      "colore": "#9d9a92",
+      "forma": "collina"
+    },
+    {
+      "id": 228,
+      "nome": "collina: gradone 3 centro",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 120.0,
+        "y": 1.2,
+        "z": -63.3
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 2.4,
+        "z": 8.4
+      },
+      "colore": "#9d9a92",
+      "forma": "collina"
+    },
+    {
+      "id": 229,
+      "nome": "collina: gradone 4 ovest",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 116.25,
+        "y": 1.6,
+        "z": -60.0
+      },
+      "dimensioni": {
+        "x": 4.5,
+        "y": 3.2,
+        "z": 12.0
+      },
+      "colore": "#9d9a92",
+      "forma": "collina"
+    },
+    {
+      "id": 230,
+      "nome": "collina: gradone 4 est",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 123.75,
+        "y": 1.6,
+        "z": -60.0
+      },
+      "dimensioni": {
+        "x": 4.5,
+        "y": 3.2,
+        "z": 12.0
+      },
+      "colore": "#9d9a92",
+      "forma": "collina"
+    },
+    {
+      "id": 231,
+      "nome": "collina: gradone 4 centro",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 120.0,
+        "y": 1.6,
+        "z": -62.55
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 3.2,
+        "z": 6.9
+      },
+      "colore": "#9d9a92",
+      "forma": "collina"
+    },
+    {
+      "id": 232,
+      "nome": "collina: gradone 5 ovest",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 117.0,
+        "y": 2.0,
+        "z": -60.0
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 4.0,
+        "z": 9.0
+      },
+      "colore": "#9d9a92",
+      "forma": "collina"
+    },
+    {
+      "id": 233,
+      "nome": "collina: gradone 5 est",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 123.0,
+        "y": 2.0,
+        "z": -60.0
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 4.0,
+        "z": 9.0
+      },
+      "colore": "#9d9a92",
+      "forma": "collina"
+    },
+    {
+      "id": 234,
+      "nome": "collina: gradone 5 centro",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 120.0,
+        "y": 2.0,
+        "z": -61.8
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 4.0,
+        "z": 5.4
+      },
+      "colore": "#9d9a92",
+      "forma": "collina"
+    },
+    {
+      "id": 235,
+      "nome": "collina: gradone 6 ovest",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 117.75,
+        "y": 2.4,
+        "z": -60.0
+      },
+      "dimensioni": {
+        "x": 1.5,
+        "y": 4.8,
+        "z": 6.0
+      },
+      "colore": "#9d9a92",
+      "forma": "collina"
+    },
+    {
+      "id": 236,
+      "nome": "collina: gradone 6 est",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 122.25,
+        "y": 2.4,
+        "z": -60.0
+      },
+      "dimensioni": {
+        "x": 1.5,
+        "y": 4.8,
+        "z": 6.0
+      },
+      "colore": "#9d9a92",
+      "forma": "collina"
+    },
+    {
+      "id": 237,
+      "nome": "collina: gradone 6 centro",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 120.0,
+        "y": 2.4,
+        "z": -61.05
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 4.8,
+        "z": 3.9
+      },
+      "colore": "#9d9a92",
+      "forma": "collina"
+    },
+    {
+      "id": 238,
+      "nome": "collina: scalino 1",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 120.0,
+        "y": 0.15,
+        "z": -49.8
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 0.3,
+        "z": 0.6
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 239,
+      "nome": "collina: scalino 2",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 120.0,
+        "y": 0.3,
+        "z": -50.4
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 0.6,
+        "z": 0.6
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 240,
+      "nome": "collina: scalino 3",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 120.0,
+        "y": 0.45,
+        "z": -51.0
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 0.9,
+        "z": 0.6
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 241,
+      "nome": "collina: scalino 4",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 120.0,
+        "y": 0.6,
+        "z": -51.6
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 1.2,
+        "z": 0.6
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 242,
+      "nome": "collina: scalino 5",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 120.0,
+        "y": 0.75,
+        "z": -52.2
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 1.5,
+        "z": 0.6
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 243,
+      "nome": "collina: scalino 6",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 120.0,
+        "y": 0.9,
+        "z": -52.8
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 1.8,
+        "z": 0.6
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 244,
+      "nome": "collina: scalino 7",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 120.0,
+        "y": 1.05,
+        "z": -53.4
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 2.1,
+        "z": 0.6
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 245,
+      "nome": "collina: scalino 8",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 120.0,
+        "y": 1.2,
+        "z": -54.0
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 2.4,
+        "z": 0.6
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 246,
+      "nome": "collina: scalino 9",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 120.0,
+        "y": 1.35,
+        "z": -54.6
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 2.7,
+        "z": 0.6
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 247,
+      "nome": "collina: scalino 10",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 120.0,
+        "y": 1.5,
+        "z": -55.2
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 3.0,
+        "z": 0.6
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 248,
+      "nome": "collina: scalino 11",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 120.0,
+        "y": 1.65,
+        "z": -55.8
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 3.3,
+        "z": 0.6
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 249,
+      "nome": "collina: scalino 12",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 120.0,
+        "y": 1.8,
+        "z": -56.4
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 3.6,
+        "z": 0.6
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 250,
+      "nome": "collina: scalino 13",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 120.0,
+        "y": 1.95,
+        "z": -57.0
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 3.9,
+        "z": 0.6
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 251,
+      "nome": "collina: scalino 14",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 120.0,
+        "y": 2.1,
+        "z": -57.6
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 4.2,
+        "z": 0.6
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 252,
+      "nome": "collina: scalino 15",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 120.0,
+        "y": 2.25,
+        "z": -58.2
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 4.5,
+        "z": 0.6
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 253,
+      "nome": "collina: scalino 16",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 120.0,
+        "y": 2.4,
+        "z": -58.8
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 4.8,
+        "z": 0.6
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 299,
+      "nome": "rovine: platea",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 0.0,
+        "y": 0.05,
+        "z": -200.0
+      },
+      "dimensioni": {
+        "x": 20.0,
+        "y": 0.1,
+        "z": 20.0
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 300,
+      "nome": "rovine: colonna 1",
+      "tipo": "fisso",
+      "posizione": {
+        "x": -5.0,
+        "y": 0.5,
+        "z": -206.0
+      },
+      "dimensioni": {
+        "x": 1.0,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 301,
+      "nome": "rovine: colonna 2",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 5.0,
+        "y": 1.0,
+        "z": -206.0
+      },
+      "dimensioni": {
+        "x": 1.0,
+        "y": 2.0,
+        "z": 1.0
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 302,
+      "nome": "rovine: colonna 3",
+      "tipo": "fisso",
+      "posizione": {
+        "x": -5.0,
+        "y": 1.5,
+        "z": -201.0
+      },
+      "dimensioni": {
+        "x": 1.0,
+        "y": 3.0,
+        "z": 1.0
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 303,
+      "nome": "rovine: colonna 4",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 5.0,
+        "y": 2.0,
+        "z": -201.0
+      },
+      "dimensioni": {
+        "x": 1.0,
+        "y": 4.0,
+        "z": 1.0
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 304,
+      "nome": "rovine: colonna 5",
+      "tipo": "fisso",
+      "posizione": {
+        "x": -7.0,
+        "y": 1.25,
+        "z": -195.0
+      },
+      "dimensioni": {
+        "x": 1.0,
+        "y": 2.5,
+        "z": 1.0
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 305,
+      "nome": "rovine: colonna 6",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 6.0,
+        "y": 0.3,
+        "z": -195.0
+      },
+      "dimensioni": {
+        "x": 1.0,
+        "y": 0.6,
+        "z": 1.0
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 306,
+      "nome": "rovine: muretto 1",
+      "tipo": "fisso",
+      "posizione": {
+        "x": -2.7,
+        "y": 0.15,
+        "z": -207.0
+      },
+      "dimensioni": {
+        "x": 0.6,
+        "y": 0.3,
+        "z": 4.0
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 307,
+      "nome": "rovine: muretto 2",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 2.7,
+        "y": 0.25,
+        "z": -207.0
+      },
+      "dimensioni": {
+        "x": 0.6,
+        "y": 0.5,
+        "z": 4.0
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 308,
+      "nome": "rovine: muretto 3",
+      "tipo": "fisso",
+      "posizione": {
+        "x": -8.5,
+        "y": 0.325,
+        "z": -210.7
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 0.65,
+        "z": 0.6
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 309,
+      "nome": "rovine: muretto 4",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 8.5,
+        "y": 0.4,
+        "z": -210.7
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 0.8,
+        "z": 0.6
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 310,
+      "nome": "rovine: arco pilastro 1",
+      "tipo": "fisso",
+      "posizione": {
+        "x": -1.5,
+        "y": 1.75,
+        "z": -195.0
+      },
+      "dimensioni": {
+        "x": 1.0,
+        "y": 3.5,
+        "z": 1.0
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 311,
+      "nome": "rovine: arco pilastro 2",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 1.5,
+        "y": 1.75,
+        "z": -195.0
+      },
+      "dimensioni": {
+        "x": 1.0,
+        "y": 3.5,
+        "z": 1.0
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 312,
+      "nome": "rovine: arco architrave",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 0.0,
+        "y": 3.85,
+        "z": -195.0
+      },
+      "dimensioni": {
+        "x": 4.0,
+        "y": 0.7,
+        "z": 1.0
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 313,
+      "nome": "rovine: muro 1",
+      "tipo": "fisso",
+      "posizione": {
+        "x": -10.0,
+        "y": 1.5,
+        "z": -200.0
+      },
+      "dimensioni": {
+        "x": 0.8,
+        "y": 3.0,
+        "z": 6.0
+      },
+      "colore": "#d8cdb0",
+      "materiale": "muro"
+    },
+    {
+      "id": 314,
+      "nome": "rovine: muro 2",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 10.0,
+        "y": 1.5,
+        "z": -209.0
+      },
+      "dimensioni": {
+        "x": 0.8,
+        "y": 3.0,
+        "z": 6.0
+      },
+      "colore": "#d8cdb0",
+      "materiale": "muro"
+    },
+    {
+      "id": 400,
+      "nome": "massi: salita 1",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 127.3,
+        "y": 0.4,
+        "z": -200.0
+      },
+      "dimensioni": {
+        "x": 2.6,
+        "y": 0.8,
+        "z": 2.4
+      },
+      "colore": "#9d9a92",
+      "forma": "roccia"
+    },
+    {
+      "id": 401,
+      "nome": "massi: salita 2",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 129.9,
+        "y": 0.8,
+        "z": -201.2
+      },
+      "dimensioni": {
+        "x": 2.6,
+        "y": 1.6,
+        "z": 2.4
+      },
+      "colore": "#9d9a92",
+      "forma": "roccia"
+    },
+    {
+      "id": 402,
+      "nome": "massi: salita 3",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 132.5,
+        "y": 1.2,
+        "z": -200.0
+      },
+      "dimensioni": {
+        "x": 2.6,
+        "y": 2.4,
+        "z": 2.4
+      },
+      "colore": "#9d9a92",
+      "forma": "roccia"
+    },
+    {
+      "id": 403,
+      "nome": "massi: salita 4",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 135.1,
+        "y": 1.5,
+        "z": -201.2
+      },
+      "dimensioni": {
+        "x": 2.6,
+        "y": 3.0,
+        "z": 2.4
+      },
+      "colore": "#9d9a92",
+      "forma": "roccia"
+    },
+    {
+      "id": 404,
+      "nome": "massi: masso 1",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 115.5,
+        "y": 0.85,
+        "z": -191.0
+      },
+      "dimensioni": {
+        "x": 2.0,
+        "y": 1.7,
+        "z": 1.8
+      },
+      "colore": "#9d9a92",
+      "forma": "roccia"
+    },
+    {
+      "id": 405,
+      "nome": "massi: masso 2",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 120.85,
+        "y": 1.0,
+        "z": -211.6
+      },
+      "dimensioni": {
+        "x": 1.5,
+        "y": 2.0,
+        "z": 2.0
+      },
+      "colore": "#9d9a92",
+      "forma": "roccia"
+    },
+    {
+      "id": 406,
+      "nome": "massi: masso 3",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 117.7,
+        "y": 0.7,
+        "z": -190.25
+      },
+      "dimensioni": {
+        "x": 2.4,
+        "y": 1.4,
+        "z": 1.5
+      },
+      "colore": "#9d9a92",
+      "forma": "roccia"
+    },
+    {
+      "id": 407,
+      "nome": "massi: masso 4",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 119.2,
+        "y": 1.0,
+        "z": -211.55
+      },
+      "dimensioni": {
+        "x": 1.8,
+        "y": 2.0,
+        "z": 1.5
+      },
+      "colore": "#9d9a92",
+      "forma": "roccia"
+    },
+    {
+      "id": 408,
+      "nome": "massi: masso 5",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 117.3,
+        "y": 1.0,
+        "z": -198.0
+      },
+      "dimensioni": {
+        "x": 2.8,
+        "y": 2.0,
+        "z": 2.0
+      },
+      "colore": "#9d9a92",
+      "forma": "roccia"
+    },
+    {
+      "id": 409,
+      "nome": "massi: masso 6",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 128.9,
+        "y": 1.0,
+        "z": -188.1
+      },
+      "dimensioni": {
+        "x": 2.4,
+        "y": 2.0,
+        "z": 3.0
+      },
+      "colore": "#9d9a92",
+      "forma": "roccia"
+    },
+    {
+      "id": 410,
+      "nome": "massi: masso 7",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 122.6,
+        "y": 0.7,
+        "z": -211.4
+      },
+      "dimensioni": {
+        "x": 2.0,
+        "y": 1.4,
+        "z": 2.0
+      },
+      "colore": "#9d9a92",
+      "forma": "roccia"
+    },
+    {
+      "id": 411,
+      "nome": "massi: masso 8",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 123.2,
+        "y": 1.3,
+        "z": -186.6
+      },
+      "dimensioni": {
+        "x": 2.8,
+        "y": 2.6,
+        "z": 2.4
+      },
+      "colore": "#9d9a92",
+      "forma": "roccia"
+    },
+    {
+      "id": 412,
+      "nome": "massi: masso 9",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 118.85,
+        "y": 0.9,
+        "z": -200.3
+      },
+      "dimensioni": {
+        "x": 1.5,
+        "y": 1.8,
+        "z": 2.8
+      },
+      "colore": "#9d9a92",
+      "forma": "roccia"
+    },
+    {
+      "id": 413,
+      "nome": "massi: masso 10",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 129.35,
+        "y": 0.55,
+        "z": -191.1
+      },
+      "dimensioni": {
+        "x": 1.5,
+        "y": 1.1,
+        "z": 3.0
+      },
+      "colore": "#9d9a92",
+      "forma": "roccia"
+    },
+    {
+      "id": 414,
+      "nome": "massi: masso 11",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 134.7,
+        "y": 0.55,
+        "z": -186.15
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 1.1,
+        "z": 1.5
+      },
+      "colore": "#9d9a92",
+      "forma": "roccia"
+    },
+    {
+      "id": 415,
+      "nome": "massi: masso 12",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 125.1,
+        "y": 1.15,
+        "z": -187.7
+      },
+      "dimensioni": {
+        "x": 2.4,
+        "y": 2.3,
+        "z": 2.0
+      },
+      "colore": "#9d9a92",
+      "forma": "roccia"
+    },
+    {
+      "id": 416,
+      "nome": "massi: masso 13",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 141.6,
+        "y": 1.3,
+        "z": -206.2
+      },
+      "dimensioni": {
+        "x": 2.8,
+        "y": 2.6,
+        "z": 2.0
+      },
+      "colore": "#9d9a92",
+      "forma": "roccia"
+    },
+    {
+      "id": 417,
+      "nome": "massi: masso 14",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 117.1,
+        "y": 1.1,
+        "z": -212.3
+      },
+      "dimensioni": {
+        "x": 2.4,
+        "y": 2.2,
+        "z": 2.0
+      },
+      "colore": "#9d9a92",
+      "forma": "roccia"
+    },
+    {
+      "id": 418,
+      "nome": "massi: masso 15",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 115.0,
+        "y": 1.1,
+        "z": -212.8
+      },
+      "dimensioni": {
+        "x": 1.8,
+        "y": 2.2,
+        "z": 1.8
+      },
+      "colore": "#9d9a92",
+      "forma": "roccia"
+    },
+    {
+      "id": 419,
+      "nome": "massi: masso 16",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 129.95,
+        "y": 0.9,
+        "z": -193.5
+      },
+      "dimensioni": {
+        "x": 1.5,
+        "y": 1.8,
+        "z": 1.8
+      },
+      "colore": "#9d9a92",
+      "forma": "roccia"
     }
   ],
   "esterno": {
@@ -717,6 +2026,59 @@
         }
       ]
     ],
-    "acque": []
+    "acque": [
+      {
+        "nome": "laghetto",
+        "rettangoli": [
+          {
+            "minX": -130,
+            "maxX": -110,
+            "minZ": -47,
+            "maxZ": -33
+          }
+        ]
+      },
+      {
+        "nome": "ruscello",
+        "rettangoli": [
+          {
+            "minX": -150,
+            "maxX": -77.5,
+            "minZ": 82.5,
+            "maxZ": 87.5
+          },
+          {
+            "minX": -82.5,
+            "maxX": -77.5,
+            "minZ": 82.5,
+            "maxZ": 97.5
+          },
+          {
+            "minX": -82.5,
+            "maxX": -37.5,
+            "minZ": 92.5,
+            "maxZ": 97.5
+          },
+          {
+            "minX": -42.5,
+            "maxX": -37.5,
+            "minZ": 82.5,
+            "maxZ": 97.5
+          },
+          {
+            "minX": -42.5,
+            "maxX": 152.5,
+            "minZ": 82.5,
+            "maxZ": 87.5
+          },
+          {
+            "minX": 147.5,
+            "maxX": 152.5,
+            "minZ": 82.5,
+            "maxZ": 143.0
+          }
+        ]
+      }
+    ]
   }
 }

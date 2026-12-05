@@ -251,6 +251,7 @@ function scatola(
     { x: r.minX, y: y0, z: r.minZ },
     { x: r.maxX, y: y1, z: r.maxZ },
   );
+  s.opaco = true;
   ctx.solidi.push(s);
   ctx.tipi.set(s.id, tipo);
   return s;

@@ -3,87 +3,12 @@ import { describe, expect, it } from 'vitest';
 import levelJson from '../src/missions/palestra/level.json';
 import { buildLevel, toSolids, validateLevel } from '../src/world/build-level';
 import { muriDiSicurezza, solidiSuolo } from '../src/world/esterno';
-import {
-  createPlayer,
-  stepPlayer,
-  type PlayerEvent,
-  type PlayerInput,
-  type PlayerState,
-} from '../src/player/controller';
+import { createPlayer, stepPlayer } from '../src/player/controller';
 import { profileFor } from '../src/player/profiles';
+import { DT, run, type Waypoint } from './aiuti-percorsi';
 import { groundBelow, type Solid, type Vec3 } from '../src/world/solids';
 
 const level = validateLevel(levelJson);
-const DT = 1 / 60;
-
-/** Dentro la recinzione: la sala, oppure il corridoio laterale. */
-function inside(p: Vec3): boolean {
-  const hall = p.x >= -10 && p.x <= 10 && p.z >= -91 && p.z <= 9;
-  const corridor = p.x >= 10 && p.x <= 14 && p.z >= -73 && p.z <= -37;
-  return hall || corridor;
-}
-
-interface Waypoint {
-  x: number;
-  z: number;
-  walk?: boolean;
-  crouch?: boolean;
-  /** Tiene premuto salto finché questa condizione è vera. */
-  jumpWhen?: (p: Vec3) => boolean;
-  /** Raggio di arrivo, in metri. */
-  reach?: number;
-}
-
-interface Result {
-  state: PlayerState;
-  events: PlayerEvent[];
-  outside: boolean;
-  solids: Solid[];
-  maxY: number;
-}
-
-/** Cammina da waypoint a waypoint con camera a yaw 0 (avanti = -z, destra = +x). */
-function run(
-  profileId: string,
-  start: Vec3,
-  waypoints: Waypoint[],
-  solids: Solid[] = toSolids(level),
-  /** Se vero, l'ultimo waypoint può restare irraggiungibile (si spinge contro un muro). */
-  pushLast = false,
-): Result {
-  const profile = profileFor(profileId);
-  const state = createPlayer(start);
-  const events: PlayerEvent[] = [];
-  let outside = false;
-  let maxY = start.y;
-  let i = 0;
-  for (let n = 0; n < 60 * 90 && i < waypoints.length; n++) {
-    const w = waypoints[i]!;
-    const dx = w.x - state.position.x;
-    const dz = w.z - state.position.z;
-    const dist = Math.hypot(dx, dz);
-    if (dist < (w.reach ?? 0.4)) {
-      i++;
-      continue;
-    }
-    const input: PlayerInput = {
-      moveX: dx / dist,
-      moveY: -dz / dist,
-      walk: w.walk ?? false,
-      jump: w.jumpWhen ? w.jumpWhen(state.position) : false,
-      crouch: w.crouch ?? false,
-    };
-    events.push(...stepPlayer(state, input, 0, profile, solids, DT));
-    if (!inside(state.position)) outside = true;
-    maxY = Math.max(maxY, state.position.y);
-  }
-  if (i < waypoints.length && !(pushLast && i === waypoints.length - 1))
-    throw new Error(`bloccato al waypoint ${i} in ${JSON.stringify(state.position)}`);
-  // si lascia riposare un istante
-  const idle: PlayerInput = { moveX: 0, moveY: 0, walk: false, jump: false, crouch: false };
-  for (let n = 0; n < 60; n++) stepPlayer(state, idle, 0, profile, solids, DT);
-  return { state, events, outside, solids, maxY };
-}
 
 const jumpAt = (z: number) => (p: Vec3) => p.z < z;
 
@@ -327,8 +252,14 @@ describe('uscita dai cancelli e limiti del mondo', () => {
   it('nessun vuoto nel suolo', () => {
     const solids = tutte();
     const { limiti, impronta, acque } = esterno;
-    // nelle acque basse il letto sta a -0,3 m (ci si entra camminando), altrove il suolo è a quota 0
+    // Nessun vuoto: sotto ogni punto fuori dalla palestra c'è del suolo. Si guarda dall'alto di 0,5 m:
+    // piattaforme e scalini bassi (platea, primo scalino) contano come suolo, mentre ciò che è più alto
+    // (gradoni, massi) lo si ignora e sotto c'è comunque il suolo vero. Sulla terraferma la quota è almeno 0
+    // (una platea o uno scalino sopra il suolo va bene, un buco no). Dentro un'acqua bassa il letto sta
+    // esattamente a -0,3 (se l'acqua non fosse scavata si troverebbe 0), tranne sulle pietre del guado, la
+    // cui cima sta a 0. Sul bordo di un'acqua vale sia la riva sia il letto. Mai sotto -0,3 m.
     const bagnati = acque.flatMap((a) => a.rettangoli);
+    const pietre = level.scatole.filter((b) => b.nome.startsWith('guado:'));
     for (let x = limiti.minX; x <= limiti.maxX; x += 2) {
       for (let z = limiti.minZ; z <= limiti.maxZ; z += 2) {
         if (impronta.some((r) => x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.maxZ))
@@ -336,10 +267,16 @@ describe('uscita dai cancelli e limiti del mondo', () => {
         const dentro = bagnati.some((r) => x > r.minX && x < r.maxX && z > r.minZ && z < r.maxZ);
         const sulBordo =
           !dentro && bagnati.some((r) => x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.maxZ);
+        const suPietra = pietre.some(
+          (b) =>
+            Math.abs(x - b.posizione.x) <= b.dimensioni.x / 2 &&
+            Math.abs(z - b.posizione.z) <= b.dimensioni.z / 2,
+        );
         const quota = groundBelow(solids, x, z, 0.5);
-        // sul bordo di un'acqua vale sia la riva sia il letto
-        if (sulBordo) expect([0, -0.3], `x=${x} z=${z}`).toContain(quota);
-        else expect(quota, `x=${x} z=${z}`).toBe(dentro ? -0.3 : 0);
+        expect(quota, `x=${x} z=${z}`).not.toBeNull();
+        expect(quota!, `x=${x} z=${z}`).toBeGreaterThanOrEqual(-0.3);
+        if (!dentro && !sulBordo) expect(quota!, `x=${x} z=${z}`).toBeGreaterThanOrEqual(0);
+        else if (dentro) expect(quota!, `x=${x} z=${z}`).toBe(suPietra ? 0 : -0.3);
       }
     }
   });

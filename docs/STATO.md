@@ -77,6 +77,36 @@
   sui gradoni bassi, entrare nell'acqua, l'aspetto dei massi del fiume (scatole con la texture `pietra`: da vicino
   sembrano un muro a blocchi), se la giungla sembra impenetrabile in movimento, fps sul tablet vicino alla giungla.
 
+- Esterno esplorabile, Task 4 (branch `esterno/luoghi`): i cinque luoghi, scatole in `level.json` (id da 200) e acque
+  in `esterno.acque`. Laghetto in (-120, -40) 20 x 14 m con quattro massi; ruscello largo 5 m a tratti dritti con due
+  scarti di 10 m (da (-150, 85) a (150, 85), poi a sud lungo x = 150 fino al fiume) e guado di tre pietre in x = 0;
+  collina in (120, -60) con sei gradoni da 0,8 m (cima 6 x 6 m, anelli di 1,5 m) e scalinata incassata larga 3 m
+  (16 alzate da 0,3 m, pedate da 0,6 m, da z = -49,5) che taglia i gradoni; rovine in (0, -200) con platea 20 x 20 x
+  0,1 m (id 299), sei colonne, quattro muretti, un arco e due muri; campo di massi in (130, -200) con venti scatole
+  (quattro di salita 0,8 / 1,6 / 2,4 / 3,0 m e sedici massi 1,0-2,8 m, tra due massi 0 o più di 1,3 m).
+  `validateEsterno` rifiuta un'acqua che tocca l'impronta. Disegno: laghetto e ruscello hanno un solo piano a -0,1 m
+  con il materiale animato del fiume. Gradoni (cima d'erba), massi e pietre del guado hanno il campo `forma` in
+  `level.json` (`roccia` / `collina`): roccia a facce piatte come i confini (`creaLuoghiMesh` in `confini-mesh.ts`),
+  cima piatta alla quota della scatola, lati rientranti fino a 0,2 m, nessuna fessura dove due scatole si toccano; le
+  collisioni restano le scatole. Rovine e scalinata restano in muratura (`pietra` / `muro`). La striscia dei sentieri
+  non si disegna dove passa nell'acqua. Il test "nessun vuoto nel suolo" è stato generalizzato: terraferma >= 0,
+  acqua >= -0,3, mai sotto -0,3 (decisione del controllore, non ancora approvata da Fabio). `celleSenzaRitorno` su
+  tutto il mondo: vuoto. Misure in Chromium headless con rendering software (chiamate / triangoli, camera verso il
+  luogo): laghetto 54 / 158.120; guado 43 / 100.914; ruscello a ovest 40 / 91.986; collina da sud 85 / 143.188;
+  collina da est 116 / 158.716 (massimo); rovine 79 / 128.008; sotto l'arco 66 / 91.504; campo di massi 54 / 98.548.
+  fps non misurati, tablet non misurato. Mai provato a mano: giro dei cinque luoghi con Golem e Ninja con tastiera e
+  touch, salti sui gradoni da 0,8 m e sulla salita del campo di massi con i comandi veri, entrare nell'acqua bassa,
+  camera sotto l'arco e nella scalinata incassata (pareti fino a 1,5 m), l'aspetto da vicino della roccia dei luoghi
+  (negli screenshot fermi i colori dei lati sono spenti), fps sul tablet (laghetto e collina da est sono i punti pesanti).
+- Esterno esplorabile, Task 4, scelta di camera sulla roccia: le scatole senza una mesh che possa sfumare (confini,
+  rocce della foresta, scatole con `forma`) portano `opaco` su `Solid`. Con le spalle a una di esse, se nessuna
+  inclinazione arriva a `MIN_DISTANCE`, la camera non resta più dietro: si mette davanti, all'inclinazione che dà più
+  spazio (di norma la più alta), a distanza accorciata ma mai sotto 0,8 m. Se il personaggio è a meno di 0,8 m dalla
+  parete la camera finisce dentro la roccia (le facce viste da dentro non si disegnano: il personaggio si vede). I muri
+  della palestra, che sfumano, si comportano come prima. Disegno delle rocce: la distanza di spegnimento ora conta il
+  raggio vero del gruppo, non solo la zolla. `validateEsterno` rifiuta più di 20000 tra alberi e rocce e un'acqua
+  chiamata "fiume". Gli fps sul tablet restano da misurare.
+
 ## Prossimo passo
 - Prova sul tablet della palestra (touch, fps da annotare qui sotto) e momento per Filippo: prova i sei
   personaggi dal menu e decide salti e velocità (`src/missions/characters.json`).
