@@ -195,9 +195,12 @@ describe('distanza della camera', () => {
 
   it('a 0,5 m dalla recinzione vera la camera alle spalle sta a 4,5 m e la recinzione sfuma', () => {
     const solids = toSolids(validateLevel(levelJson));
-    const retro = solids.find((x) => x.max.z === 10 && x.min.z === 9)!;
-    // yaw 0: la camera sta a +z, cioè dietro la recinzione "recinto retro" (z da 9 a 10)
-    const f = { x: 0, y: FOCUS_HEIGHT, z: 8.5 };
+    const retro = solids.find(
+      (x) => x.max.z === 10 && x.min.z === 9 && x.min.x <= 5 && x.max.x >= 5 && x.min.y < 1,
+    )!;
+    // yaw 0: la camera sta a +z, cioè dietro la recinzione "recinto retro" (z da 9 a 10).
+    // Si prova a x = 5, sul muro pieno: a x = 0 ora c'è il cancello retro.
+    const f = { x: 5, y: FOCUS_HEIGHT, z: 8.5 };
     const pose = desiredPose(f, 0, DEFAULT_PITCH, solids);
     expect(pose.distance).toBe(CAMERA_DISTANCE);
     const dir = cameraOffsetDir(0, pose.pitch);
@@ -207,9 +210,9 @@ describe('distanza della camera', () => {
       z: f.z + dir.z * pose.distance,
     };
     const targets = {
-      head: { x: 0, y: 1.7, z: 8.5 },
-      chest: { x: 0, y: 0.9, z: 8.5 },
-      feet: { x: 0, y: 0.1, z: 8.5 },
+      head: { x: 5, y: 1.7, z: 8.5 },
+      chest: { x: 5, y: 0.9, z: 8.5 },
+      feet: { x: 5, y: 0.1, z: 8.5 },
     };
     expect(occluders(cam, targets, solids)).toContain(retro.id);
   });

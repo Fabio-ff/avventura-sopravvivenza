@@ -3,7 +3,10 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { disposeObject3D } from '../app/dispose';
-import { loadEnvTexture } from './materiali';
+import { improntaPalestra, type LevelData } from './build-level';
+import { rettangoliSuolo } from './esterno';
+import { loadEnvTexture, tinta } from './materiali';
+import { TILE } from './uv-mondo';
 import { disponiVegetazione, type Piantina, type Rettangolo } from './vegetazione';
 
 /** Azzurro in cima all'immagine dell'orizzonte: sfondo della scena. */
@@ -21,7 +24,14 @@ const ORIZZONTE_V = 0.55;
  * spuntano sopra la recinzione di 6 m invece di restare nascosti dietro.
  */
 const QUOTA_OCCHI = 45;
-const QUOTA_TERRENO = -1;
+/** Piano finto oltre i limiti: appena sotto il suolo vero (quota 0). */
+const QUOTA_TERRENO = -0.02;
+/** Quota a cui poggiano le piante decorative (il suolo vero). */
+const QUOTA_SUOLO = 0;
+/** Quanto si estende il piano finto oltre i limiti: più della nebbia (90 m). */
+const MARGINE_PIANO = 130;
+/** Colore delle lastre d'erba della palestra: il suolo vero ha la stessa tinta. */
+const COLORE_ERBA = '#8fd694';
 const QUOTA_ACQUA = -2.5;
 const QUOTA_FONDALE = -3.6;
 const ISTANZE = 200;
@@ -127,7 +137,7 @@ function vegetazione(piante: readonly Piantina[]): THREE.InstancedMesh[] {
     const mesh = new THREE.InstancedMesh(g, material, lista.length);
     lista.forEach((p, i) => {
       q.setFromAxisAngle(up, p.rotazione);
-      pos.set(p.x, QUOTA_TERRENO - (p.tipo === 'roccia' ? 0.1 : 0), p.z);
+      pos.set(p.x, QUOTA_SUOLO - (p.tipo === 'roccia' ? 0.1 : 0), p.z);
       sc.set(p.altezza, p.altezza, p.altezza);
       m.compose(pos, q, sc);
       mesh.setMatrixAt(i, m);
@@ -141,7 +151,7 @@ function vegetazione(piante: readonly Piantina[]): THREE.InstancedMesh[] {
   return meshes;
 }
 
-/** Terreno della giungla attorno al perimetro, con un buco rettangolare dove sta il livello. */
+/** Piano finto oltre il bordo del mondo, con un buco rettangolare grande quanto il mondo. */
 function terreno(p: Rettangolo, margine: number): THREE.Mesh {
   // dopo la rotazione di -90° attorno a x, la y della forma diventa -z nel mondo
   const shape = new THREE.Shape();
@@ -159,6 +169,44 @@ function terreno(p: Rettangolo, margine: number): THREE.Mesh {
   geo.rotateX(-Math.PI / 2);
   const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0x3d8a3a }));
   mesh.position.y = QUOTA_TERRENO;
+  return mesh;
+}
+
+/** Suolo vero: una mesh sola dai rettangoli, erba con UV in scala mondo. */
+function suolo(rettangoli: readonly Rettangolo[]): THREE.Mesh {
+  const n = rettangoli.length;
+  const pos = new Float32Array(n * 18);
+  const uv = new Float32Array(n * 12);
+  const norm = new Float32Array(n * 18);
+  rettangoli.forEach((r, i) => {
+    // due triangoli per rettangolo, visti dall'alto (antiorari)
+    const v = [
+      r.minX,
+      r.minZ,
+      r.minX,
+      r.maxZ,
+      r.maxX,
+      r.maxZ,
+      r.minX,
+      r.minZ,
+      r.maxX,
+      r.maxZ,
+      r.maxX,
+      r.minZ,
+    ];
+    for (let k = 0; k < 6; k++) {
+      pos.set([v[k * 2]!, 0, v[k * 2 + 1]!], i * 18 + k * 3);
+      norm.set([0, 1, 0], i * 18 + k * 3);
+      uv.set([v[k * 2]! / TILE, v[k * 2 + 1]! / TILE], i * 12 + k * 2);
+    }
+  });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(norm, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  geo.computeBoundingSphere();
+  const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0x3d8a3a }));
+  mesh.frustumCulled = false;
   return mesh;
 }
 
@@ -197,8 +245,9 @@ function texturaOnde(): THREE.CanvasTexture {
   return texture;
 }
 
-/** Crea l'ambientazione attorno al livello; `perimetro` è il rettangolo (x, z) del livello. */
-export function createAmbiente(perimetro: Rettangolo): Ambiente {
+/** Crea l'ambientazione attorno al livello: suolo, orizzonte, acqua dei fossati, piante. */
+export function createAmbiente(level: LevelData): Ambiente {
+  const perimetro = improntaPalestra(level);
   const group = new THREE.Group();
 
   // Orizzonte: cilindro senza nebbia, per primo, senza scrittura di profondità. Resta nascosto
@@ -229,7 +278,21 @@ export function createAmbiente(perimetro: Rettangolo): Ambiente {
     cielo.visible = true;
   });
 
-  group.add(terreno(perimetro, 45));
+  const esterno = level.esterno;
+  if (esterno) {
+    const prato = suolo(rettangoliSuolo(esterno.limiti, esterno.impronta));
+    group.add(prato);
+    void loadEnvTexture('erba', 4).then((texture) => {
+      if (!texture) return;
+      const m = prato.material as THREE.MeshLambertMaterial;
+      m.map = texture;
+      m.color.copy(tinta(COLORE_ERBA));
+      m.needsUpdate = true;
+    });
+    group.add(terreno(esterno.limiti, MARGINE_PIANO));
+  } else {
+    group.add(terreno(perimetro, 45));
+  }
 
   // Fiume nei fossati: acqua leggermente trasparente su un fondale scuro.
   const w = perimetro.maxX - perimetro.minX;

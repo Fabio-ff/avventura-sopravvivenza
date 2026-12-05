@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import levelJson from '../src/missions/palestra/level.json';
 import { toSolids, validateLevel } from '../src/world/build-level';
+import { muriDiSicurezza, solidiSuolo } from '../src/world/esterno';
 import {
   createPlayer,
   stepPlayer,
@@ -293,5 +294,77 @@ describe('geometria della recinzione', () => {
       for (const z of [8.7, -90.7]) expect(hasFloor(x, z), `x=${x} z=${z}`).toBe(true);
     for (let z = -37.3; z >= -72.7; z -= 0.1)
       for (const x of [11.3, 13.7]) expect(hasFloor(x, z), `x=${x} z=${z}`).toBe(true);
+  });
+});
+
+describe('uscita dai cancelli e limiti del mondo', () => {
+  const esterno = level.esterno!;
+  /** Come in gioco: scatole del livello, suolo e muri di sicurezza. */
+  const tutte = (): Solid[] => [
+    ...toSolids(level),
+    ...solidiSuolo(esterno),
+    ...muriDiSicurezza(esterno.limiti),
+  ];
+
+  it('golden esce e rientra da ciascun cancello', () => {
+    const cancelli: [string, Vec3, Waypoint][] = [
+      ['retro', { x: 0, y: 0, z: 0 }, { x: 0, z: 20 }],
+      ['ovest', { x: -5, y: 0, z: -15 }, { x: -25, z: -15 }],
+      ['fondo', { x: 0, y: 0, z: -88 }, { x: 0, z: -105 }],
+    ];
+    for (const [nome, da, fuori] of cancelli) {
+      const r = run('golden', da, [fuori, { x: da.x, z: da.z }], tutte());
+      expect(
+        r.events.filter((e) => e.type === 'caduto'),
+        nome,
+      ).toEqual([]);
+      expect(r.state.position.x, nome).toBeCloseTo(da.x, 0);
+      expect(r.state.position.z, nome).toBeCloseTo(da.z, 0);
+      expect(r.state.position.y, nome).toBeCloseTo(0, 3);
+    }
+  });
+
+  it('nessun vuoto nel suolo', () => {
+    const solids = tutte();
+    const { limiti, impronta } = esterno;
+    for (let x = limiti.minX; x <= limiti.maxX; x += 2) {
+      for (let z = limiti.minZ; z <= limiti.maxZ; z += 2) {
+        if (impronta.some((r) => x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.maxZ))
+          continue;
+        expect(groundBelow(solids, x, z, 0.5), `x=${x} z=${z}`).toBe(0);
+      }
+    }
+  });
+
+  it('il ninja non supera i limiti', () => {
+    const solids = tutte();
+    const { limiti } = esterno;
+    const profile = profileFor('ninja');
+    const mx = (limiti.minX + limiti.maxX) / 2;
+    const mz = (limiti.minZ + limiti.maxZ) / 2;
+    const prove: [Vec3, number, number][] = [
+      [{ x: limiti.minX + 5, y: 0, z: mz }, -1, 0],
+      [{ x: limiti.maxX - 5, y: 0, z: mz }, 1, 0],
+      [{ x: mx, y: 0, z: limiti.minZ + 5 }, 0, -1],
+      [{ x: mx, y: 0, z: limiti.maxZ - 5 }, 0, 1],
+    ];
+    for (const [da, dx, dz] of prove) {
+      const state = createPlayer(da);
+      for (let n = 0; n < 60 * 10; n++) {
+        stepPlayer(
+          state,
+          { moveX: dx, moveY: -dz, walk: false, jump: true, crouch: false },
+          0,
+          profile,
+          solids,
+          DT,
+        );
+        const p = state.position;
+        expect(p.x).toBeGreaterThanOrEqual(limiti.minX);
+        expect(p.x).toBeLessThanOrEqual(limiti.maxX);
+        expect(p.z).toBeGreaterThanOrEqual(limiti.minZ);
+        expect(p.z).toBeLessThanOrEqual(limiti.maxZ);
+      }
+    }
   });
 });
