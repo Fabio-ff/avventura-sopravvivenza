@@ -705,6 +705,584 @@
       },
       "colore": "#cfc8b8",
       "materiale": "pietra"
+    },
+    {
+      "id": 220,
+      "nome": "collina: gradone 1 ovest",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 114.0,
+        "y": 0.4,
+        "z": -60.0
+      },
+      "dimensioni": {
+        "x": 9.0,
+        "y": 0.8,
+        "z": 21.0
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 221,
+      "nome": "collina: gradone 1 est",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 126.0,
+        "y": 0.4,
+        "z": -60.0
+      },
+      "dimensioni": {
+        "x": 9.0,
+        "y": 0.8,
+        "z": 21.0
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 222,
+      "nome": "collina: gradone 1 centro",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 120.0,
+        "y": 0.4,
+        "z": -65.3
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 0.8,
+        "z": 10.4
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 223,
+      "nome": "collina: gradone 2 ovest",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 114.75,
+        "y": 0.8,
+        "z": -60.0
+      },
+      "dimensioni": {
+        "x": 7.5,
+        "y": 1.6,
+        "z": 18.0
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 224,
+      "nome": "collina: gradone 2 est",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 125.25,
+        "y": 0.8,
+        "z": -60.0
+      },
+      "dimensioni": {
+        "x": 7.5,
+        "y": 1.6,
+        "z": 18.0
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 225,
+      "nome": "collina: gradone 2 centro",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 120.0,
+        "y": 0.8,
+        "z": -64.55
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 1.6,
+        "z": 8.9
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 226,
+      "nome": "collina: gradone 3 ovest",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 115.5,
+        "y": 1.2,
+        "z": -60.0
+      },
+      "dimensioni": {
+        "x": 6.0,
+        "y": 2.4,
+        "z": 15.0
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 227,
+      "nome": "collina: gradone 3 est",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 124.5,
+        "y": 1.2,
+        "z": -60.0
+      },
+      "dimensioni": {
+        "x": 6.0,
+        "y": 2.4,
+        "z": 15.0
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 228,
+      "nome": "collina: gradone 3 centro",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 120.0,
+        "y": 1.2,
+        "z": -63.8
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 2.4,
+        "z": 7.4
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 229,
+      "nome": "collina: gradone 4 ovest",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 116.25,
+        "y": 1.6,
+        "z": -60.0
+      },
+      "dimensioni": {
+        "x": 4.5,
+        "y": 3.2,
+        "z": 12.0
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 230,
+      "nome": "collina: gradone 4 est",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 123.75,
+        "y": 1.6,
+        "z": -60.0
+      },
+      "dimensioni": {
+        "x": 4.5,
+        "y": 3.2,
+        "z": 12.0
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 231,
+      "nome": "collina: gradone 4 centro",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 120.0,
+        "y": 1.6,
+        "z": -63.05
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 3.2,
+        "z": 5.9
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 232,
+      "nome": "collina: gradone 5 ovest",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 117.0,
+        "y": 2.0,
+        "z": -60.0
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 4.0,
+        "z": 9.0
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 233,
+      "nome": "collina: gradone 5 est",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 123.0,
+        "y": 2.0,
+        "z": -60.0
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 4.0,
+        "z": 9.0
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 234,
+      "nome": "collina: gradone 5 centro",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 120.0,
+        "y": 2.0,
+        "z": -62.3
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 4.0,
+        "z": 4.4
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 235,
+      "nome": "collina: gradone 6 ovest",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 117.75,
+        "y": 2.4,
+        "z": -60.0
+      },
+      "dimensioni": {
+        "x": 1.5,
+        "y": 4.8,
+        "z": 6.0
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 236,
+      "nome": "collina: gradone 6 est",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 122.25,
+        "y": 2.4,
+        "z": -60.0
+      },
+      "dimensioni": {
+        "x": 1.5,
+        "y": 4.8,
+        "z": 6.0
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 237,
+      "nome": "collina: gradone 6 centro",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 120.0,
+        "y": 2.4,
+        "z": -61.55
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 4.8,
+        "z": 2.9
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 238,
+      "nome": "collina: scalino 1",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 120.0,
+        "y": 0.15,
+        "z": -50.8
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 0.3,
+        "z": 0.6
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 239,
+      "nome": "collina: scalino 2",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 120.0,
+        "y": 0.3,
+        "z": -51.4
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 0.6,
+        "z": 0.6
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 240,
+      "nome": "collina: scalino 3",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 120.0,
+        "y": 0.45,
+        "z": -52.0
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 0.9,
+        "z": 0.6
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 241,
+      "nome": "collina: scalino 4",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 120.0,
+        "y": 0.6,
+        "z": -52.6
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 1.2,
+        "z": 0.6
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 242,
+      "nome": "collina: scalino 5",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 120.0,
+        "y": 0.75,
+        "z": -53.2
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 1.5,
+        "z": 0.6
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 243,
+      "nome": "collina: scalino 6",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 120.0,
+        "y": 0.9,
+        "z": -53.8
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 1.8,
+        "z": 0.6
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 244,
+      "nome": "collina: scalino 7",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 120.0,
+        "y": 1.05,
+        "z": -54.4
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 2.1,
+        "z": 0.6
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 245,
+      "nome": "collina: scalino 8",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 120.0,
+        "y": 1.2,
+        "z": -55.0
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 2.4,
+        "z": 0.6
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 246,
+      "nome": "collina: scalino 9",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 120.0,
+        "y": 1.35,
+        "z": -55.6
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 2.7,
+        "z": 0.6
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 247,
+      "nome": "collina: scalino 10",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 120.0,
+        "y": 1.5,
+        "z": -56.2
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 3.0,
+        "z": 0.6
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 248,
+      "nome": "collina: scalino 11",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 120.0,
+        "y": 1.65,
+        "z": -56.8
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 3.3,
+        "z": 0.6
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 249,
+      "nome": "collina: scalino 12",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 120.0,
+        "y": 1.8,
+        "z": -57.4
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 3.6,
+        "z": 0.6
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 250,
+      "nome": "collina: scalino 13",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 120.0,
+        "y": 1.95,
+        "z": -58.0
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 3.9,
+        "z": 0.6
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 251,
+      "nome": "collina: scalino 14",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 120.0,
+        "y": 2.1,
+        "z": -58.6
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 4.2,
+        "z": 0.6
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 252,
+      "nome": "collina: scalino 15",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 120.0,
+        "y": 2.25,
+        "z": -59.2
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 4.5,
+        "z": 0.6
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 253,
+      "nome": "collina: scalino 16",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 120.0,
+        "y": 2.4,
+        "z": -59.8
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 4.8,
+        "z": 0.6
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
     }
   ],
   "esterno": {
