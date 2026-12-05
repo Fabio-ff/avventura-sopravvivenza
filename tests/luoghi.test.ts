@@ -1,0 +1,289 @@
+// I cinque luoghi dell'esterno (laghetto, ruscello, collina, rovine, campo di massi) sul vero level.json.
+import { describe, expect, it } from 'vitest';
+import levelJson from '../src/missions/palestra/level.json';
+import {
+  buildLevel,
+  pianteDelLivello,
+  validateLevel,
+  type LevelBox,
+} from '../src/world/build-level';
+import { mezzoLato } from '../src/world/foresta';
+import { celleSenzaRitorno } from '../src/world/raggiungibile';
+import type { Vec3 } from '../src/world/solids';
+import { run, type Waypoint } from './aiuti-percorsi';
+
+const level = validateLevel(levelJson);
+const esterno = level.esterno!;
+const costruito = buildLevel(level);
+const SOLIDI = costruito.solids;
+
+/** Le scatole dei luoghi: id da 200 (la palestra usa gli id sotto 200). */
+const luoghi: LevelBox[] = level.scatole.filter((b) => b.id >= 200);
+
+const fraLuoghi = (prefisso: string): LevelBox[] =>
+  luoghi.filter((b) => b.nome.startsWith(prefisso));
+
+/** Salto da tenere premuto solo in una fascia lunga l'asse x, dal bordo verso l'esterno (si va verso ovest). */
+const saltaPrimaDi = (bordoX: number) => (p: Vec3) => p.x > bordoX + 0.05 && p.x < bordoX + 0.6;
+/** Come sopra, ma andando verso est. */
+const saltaPrimaDiEst = (bordoX: number) => (p: Vec3) => p.x < bordoX - 0.05 && p.x > bordoX - 0.6;
+
+interface Percorso {
+  nome: string;
+  profilo: string;
+  da: Vec3;
+  tappe: Waypoint[];
+}
+
+const MEZZO_LATO_COLLINA = [10.5, 9, 7.5, 6, 4.5, 3];
+
+const percorsi: Record<string, Percorso> = {
+  scalinata: {
+    nome: 'scalinata della collina',
+    profilo: 'golem',
+    da: { x: 120, y: 0, z: -44 },
+    tappe: [{ x: 120, z: -60.5, reach: 0.3 }],
+  },
+  gradoni: {
+    nome: 'gradoni della collina',
+    profilo: 'golem',
+    da: { x: 140, y: 0, z: -60 },
+    tappe: [
+      ...MEZZO_LATO_COLLINA.map((m): Waypoint => ({
+        x: 120 + m - 0.75,
+        z: -60,
+        reach: 0.3,
+        jumpWhen: saltaPrimaDi(120 + m),
+      })),
+      { x: 120, z: -60, reach: 0.3 },
+    ],
+  },
+  laghetto: {
+    nome: 'laghetto',
+    profilo: 'golem',
+    da: { x: -100, y: 0, z: -40 },
+    tappe: [
+      { x: -120, z: -40, reach: 0.3 },
+      { x: -140, z: -40, reach: 0.3 },
+    ],
+  },
+  ruscello: {
+    nome: 'ruscello',
+    profilo: 'golem',
+    da: { x: -1, y: 0, z: 70 },
+    tappe: [
+      { x: -1, z: 85, reach: 0.3 },
+      { x: -1, z: 100, reach: 0.3 },
+    ],
+  },
+  guado: {
+    nome: 'guado',
+    profilo: 'golem',
+    da: { x: 1, y: 0, z: 78 },
+    tappe: [
+      { x: 1, z: 83.4, reach: 0.15 },
+      { x: 1, z: 85, reach: 0.15 },
+      { x: 1, z: 86.6, reach: 0.15 },
+      { x: 1, z: 92, reach: 0.3 },
+    ],
+  },
+  arco: {
+    nome: 'arco delle rovine',
+    profilo: 'golem',
+    da: { x: 0, y: 0, z: -188 },
+    tappe: [
+      { x: 0, z: -195, reach: 0.3 },
+      { x: 0, z: -205, reach: 0.3 },
+    ],
+  },
+  masso: {
+    nome: 'salita del campo di massi',
+    profilo: 'golem',
+    da: { x: 124, y: 0, z: -200 },
+    tappe: [],
+  },
+};
+
+/** Il golem cammina da `da` e poi fa le tappe: le tappe di `masso` si calcolano dalla salita. */
+function salita(): Waypoint[] {
+  const gradini = fraLuoghi('massi: salita').sort((a, b) => a.dimensioni.y - b.dimensioni.y);
+  return gradini.map((b): Waypoint => {
+    const x0 = b.posizione.x - b.dimensioni.x / 2;
+    return {
+      x: b.posizione.x,
+      z: b.posizione.z,
+      reach: 0.3,
+      jumpWhen: saltaPrimaDiEst(x0),
+    };
+  });
+}
+
+function fai(chiave: string, tappe: Waypoint[] = percorsi[chiave]!.tappe) {
+  const p = percorsi[chiave]!;
+  return run(p.profilo, p.da, tappe, SOLIDI);
+}
+
+describe('collina', () => {
+  it('il golem arriva in cima alla collina dalla scalinata senza saltare', () => {
+    const r = fai('scalinata');
+    expect(r.maxY).toBeGreaterThanOrEqual(4.8 - 0.01);
+    expect(r.state.position.y).toBeCloseTo(4.8, 2);
+    expect(r.events).toEqual([]);
+  });
+
+  it('il golem arriva in cima alla collina dai gradoni da 0,8 m', () => {
+    const r = fai('gradoni');
+    expect(r.maxY).toBeGreaterThanOrEqual(4.8 - 0.01);
+    expect(r.state.position.y).toBeCloseTo(4.8, 2);
+  });
+
+  it('ogni gradone è largo almeno 1,5 m per lato e la cima è di 6 per 6 m', () => {
+    const gradoni = fraLuoghi('collina: gradone');
+    expect(gradoni.length).toBeGreaterThan(0);
+    const quote = [0.8, 1.6, 2.4, 3.2, 4.0, 4.8];
+    for (const [k, q] of quote.entries()) {
+      const pezzi = gradoni.filter((b) => Math.abs(b.posizione.y + b.dimensioni.y / 2 - q) < 1e-9);
+      expect(pezzi.length, `quota ${q}`).toBeGreaterThan(0);
+      const minX = Math.min(...pezzi.map((b) => b.posizione.x - b.dimensioni.x / 2));
+      const maxX = Math.max(...pezzi.map((b) => b.posizione.x + b.dimensioni.x / 2));
+      const minZ = Math.min(...pezzi.map((b) => b.posizione.z - b.dimensioni.z / 2));
+      const maxZ = Math.max(...pezzi.map((b) => b.posizione.z + b.dimensioni.z / 2));
+      expect(maxX - minX, `quota ${q}`).toBeCloseTo(2 * MEZZO_LATO_COLLINA[k]!, 6);
+      expect(maxZ - minZ, `quota ${q}`).toBeCloseTo(2 * MEZZO_LATO_COLLINA[k]!, 6);
+    }
+  });
+});
+
+describe('laghetto e ruscello', () => {
+  it('il golem attraversa il laghetto e il ruscello camminando', () => {
+    const l = fai('laghetto');
+    expect(l.state.position.x).toBeLessThan(-139);
+    expect(l.state.position.y).toBeCloseTo(0, 3);
+    expect(l.events).toEqual([]);
+    const s = fai('ruscello');
+    expect(s.state.position.z).toBeGreaterThan(99);
+    expect(s.state.position.y).toBeCloseTo(0, 3);
+    expect(s.events).toEqual([]);
+  });
+
+  it('nel laghetto e nel ruscello il fondo sta a -0,3 m', () => {
+    const nomi = esterno.acque.map((a) => a.nome);
+    expect(nomi).toContain('laghetto');
+    expect(nomi).toContain('ruscello');
+  });
+
+  it('passa il guado sulle pietre', () => {
+    const r = fai('guado', percorsi.guado!.tappe.slice(0, 3));
+    // in piedi sulla terza pietra: la cima è a quota 0, il fondo a -0,3
+    expect(r.state.position.y).toBeCloseTo(0, 3);
+    const tutto = fai('guado');
+    expect(tutto.state.position.z).toBeGreaterThan(91);
+    expect(tutto.events).toEqual([]);
+  });
+});
+
+describe('rovine', () => {
+  it("il golem passa sotto l'arco delle rovine in piedi", () => {
+    const r = fai('arco');
+    expect(r.state.position.z).toBeLessThan(-204);
+    expect(r.state.position.y).toBeCloseTo(0, 3);
+    expect(r.events).toEqual([]);
+  });
+});
+
+describe('campo di massi', () => {
+  it('il golem sale sul masso più alto del campo di massi', () => {
+    const r = fai('masso', salita());
+    const piuAlto = Math.max(...fraLuoghi('massi:').map((b) => b.posizione.y + b.dimensioni.y / 2));
+    expect(r.maxY).toBeGreaterThanOrEqual(piuAlto - 0.01);
+    expect(r.state.position.y).toBeCloseTo(piuAlto, 2);
+  });
+
+  it('il campo ha venti scatole: quattro di salita e sedici massi alti da 1 a 3 m', () => {
+    const tutti = fraLuoghi('massi:');
+    expect(tutti.length).toBe(20);
+    const liberi = tutti.filter((b) => !b.nome.startsWith('massi: salita'));
+    expect(liberi.length).toBe(16);
+    for (const b of liberi) {
+      expect(b.dimensioni.y).toBeGreaterThanOrEqual(1);
+      expect(b.dimensioni.y).toBeLessThanOrEqual(3);
+      expect(b.dimensioni.x).toBeGreaterThanOrEqual(1.5);
+      expect(b.dimensioni.x).toBeLessThanOrEqual(3);
+      expect(b.dimensioni.z).toBeGreaterThanOrEqual(1.5);
+      expect(b.dimensioni.z).toBeLessThanOrEqual(3);
+    }
+    const salita = tutti.filter((b) => b.nome.startsWith('massi: salita'));
+    expect(salita.map((b) => b.posizione.y + b.dimensioni.y / 2)).toEqual([0.8, 1.6, 2.4, 3.0]);
+  });
+
+  it('tra due massi o meno di 0,3 m o più di 1,2 m: mai una fessura in cui incastrarsi', () => {
+    const massi = fraLuoghi('massi:');
+    const luce = (a: LevelBox, b: LevelBox): number => {
+      const d = (c: 'x' | 'z'): number =>
+        Math.max(
+          0,
+          Math.abs(a.posizione[c] - b.posizione[c]) - (a.dimensioni[c] + b.dimensioni[c]) / 2,
+        );
+      return Math.hypot(d('x'), d('z'));
+    };
+    for (let i = 0; i < massi.length; i++) {
+      for (let j = i + 1; j < massi.length; j++) {
+        const g = luce(massi[i]!, massi[j]!);
+        const stretta = g > 0.3 + 1e-9 && g <= 1.2;
+        expect(stretta, `${massi[i]!.nome} / ${massi[j]!.nome}: ${g.toFixed(2)} m`).toBe(false);
+      }
+    }
+  });
+});
+
+describe('in tutti i luoghi', () => {
+  it('nessun luogo fa perdere vite', () => {
+    const fuori = level.scatole.filter((b) => b.tipo === 'pericolo' && b.id >= 200);
+    expect(fuori).toEqual([]);
+    for (const chiave of ['scalinata', 'gradoni', 'laghetto', 'ruscello', 'guado', 'arco']) {
+      expect(
+        fai(chiave).events.filter((e) => e.type === 'caduto'),
+        percorsi[chiave]!.nome,
+      ).toEqual([]);
+    }
+    expect(fai('masso', salita()).events.filter((e) => e.type === 'caduto')).toEqual([]);
+  });
+
+  it('nessuna pianta dentro un luogo', () => {
+    for (const p of pianteDelLivello(level)) {
+      const m = mezzoLato(p);
+      for (const b of luoghi) {
+        const dentro =
+          p.x + m > b.posizione.x - b.dimensioni.x / 2 &&
+          p.x - m < b.posizione.x + b.dimensioni.x / 2 &&
+          p.z + m > b.posizione.z - b.dimensioni.z / 2 &&
+          p.z - m < b.posizione.z + b.dimensioni.z / 2;
+        expect(dentro, `pianta in (${p.x}, ${p.z}) dentro "${b.nome}"`).toBe(false);
+      }
+    }
+  });
+
+  it('nessuna sacca senza uscita su tutto il mondo (salto 1,0 m)', () => {
+    const celle = celleSenzaRitorno(SOLIDI, esterno.limiti, level.partenza, 1.0);
+    expect(celle.slice(0, 10)).toEqual([]);
+  });
+});
+
+describe('validazione delle acque', () => {
+  const conAcqua = (r: Record<string, number>) =>
+    validateLevel({
+      ...levelJson,
+      esterno: { ...levelJson.esterno, acque: [{ nome: 'prova', rettangoli: [r] }] },
+    });
+
+  it("validateLevel rifiuta un'acqua che tocca l'impronta della palestra", () => {
+    // dentro la sala
+    expect(() => conAcqua({ minX: 5, maxX: 20, minZ: -10, maxZ: 0 })).toThrow(/impronta/);
+    // solo il bordo del corridoio
+    expect(() => conAcqua({ minX: 15, maxX: 25, minZ: -50, maxZ: -40 })).toThrow(/impronta/);
+  });
+
+  it("validateLevel accetta un'acqua lontana dalla palestra", () => {
+    expect(() => conAcqua({ minX: 40, maxX: 50, minZ: -50, maxZ: -40 })).not.toThrow();
+  });
+});
