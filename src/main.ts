@@ -34,13 +34,8 @@ import { showCharacterMenu, showMenuButton } from './ui/character-menu';
 import { FpsCounter } from './ui/debug-overlay';
 import { screenFor } from './ui/menu-logic';
 import { createAmbiente } from './world/ambiente';
-import {
-  buildLevel,
-  perimetroLivello,
-  validateLevel,
-  type BuiltLevel,
-  type LevelData,
-} from './world/build-level';
+import { buildLevel, validateLevel, type BuiltLevel, type LevelData } from './world/build-level';
+import { createGriglia, solidiVicini } from './world/griglia';
 import { applyTextures, loadLevelTextures } from './world/materiali';
 import { knockOrigin } from './world/movers';
 import type { Solid } from './world/solids';
@@ -89,7 +84,7 @@ async function start(): Promise<void> {
   }
   scene.add(level.group);
   // Ambientazione: solo aspetto. Le texture arrivano dopo; se mancano il livello resta a tinta unita.
-  const ambiente = createAmbiente(perimetroLivello(levelData));
+  const ambiente = createAmbiente(levelData);
   scene.add(ambiente.group);
   void loadLevelTextures(Math.min(4, renderer.capabilities.getMaxAnisotropy())).then((set) =>
     applyTextures(levelData, level.meshes, set),
@@ -136,6 +131,9 @@ async function start(): Promise<void> {
   // Oggetti riusati a ogni passo, per non allocare nei percorsi caldi.
   const stepInput: PlayerInput = { moveX: 0, moveY: 0, walk: false, jump: false, crouch: false };
   const origin = { x: 0, y: 0, z: 0 };
+  // Scatole vicine al giocatore: ricalcolate a ogni passo fisso, nessuna allocazione.
+  const griglia = createGriglia(level.fissi);
+  const vicine: Solid[] = [];
   const solidById = new Map<number, Solid>(level.solids.map((s) => [s.id, s]));
   let posTimer = 0;
   const loop = new GameLoop((dt, rawDt) => {
@@ -165,12 +163,13 @@ async function start(): Promise<void> {
       stepInput.walk = !frozen && frame.walk;
       stepInput.crouch = !defeated && frame.crouch;
       stepInput.jump = !frozen && jumpLatch.value();
+      solidiVicini(griglia, level.mobili, player.position, vicine);
       const events = stepPlayer(
         player,
         stepInput,
         followCamera.angles.yaw,
         profile,
-        level.solids,
+        vicine,
         FIXED_STEP,
       );
       jumpLatch.consume();
@@ -199,12 +198,14 @@ async function start(): Promise<void> {
       }
     }
 
+    // dopo i passi (e un eventuale rientro) la lista segue la posizione di adesso: serve a vista e camera
+    solidiVicini(griglia, level.mobili, player.position, vicine);
     hud.setLives(lives.vite);
     hud.setDefeat(lives.phase === 'sconfitto');
     view.setBlinkHidden(blinkHidden(lives.invuln));
     level.sync();
-    view.update(player, level.solids, dt);
-    followCamera.update(player.position, level.solids, dt, player.crouching);
+    view.update(player, vicine, dt);
+    followCamera.update(player.position, vicine, dt, player.crouching);
     // camera vicinissima: il modello sfuma, mai la camera "dentro la testa" con il modello visibile
     view.setOpacity(modelOpacity(followCamera.currentDistance));
 
@@ -214,7 +215,7 @@ async function start(): Promise<void> {
     setPoint(coverTargets.head, pp, crouch ? 1.1 : 1.7);
     setPoint(coverTargets.chest, pp, crouch ? 0.6 : 0.9);
     setPoint(coverTargets.feet, pp, 0.1);
-    occluders(camera.position, coverTargets, level.solids, covering);
+    occluders(camera.position, coverTargets, vicine, covering);
     fader.update(covering, dt);
 
     posTimer += dt;

@@ -37,6 +37,13 @@
   Lo smoke esegue i due tocchi su "Personaggi" in una sola chiamata (PR #17): il rendering software della CI
   è lento con la scena nuova.
 
+- Esterno esplorabile, Task 1 (branch `esterno/suolo-cancelli`): griglia spaziale sulle scatole fisse (lista dei
+  vicini a 16 m a ogni passo, mobili sempre in coda), suolo solido a quota 0 fino ai limiti (x -200..200,
+  z -280..160), muri di sicurezza invisibili, tre cancelli da 4 m con architrave e soglia (retro, ovest, fondo).
+  Le piante decorative attorno alla palestra restano com'erano (provvisorie fino al Task 2) e ora stanno sul
+  suolo vero. Mai provato a mano: uscire dai cancelli, camminare fino a un limite, "Riprova!" da lontano,
+  l'aspetto del prato e il piano finto oltre i limiti a schermo.
+
 ## Prossimo passo
 - Prova sul tablet della palestra (touch, fps da annotare qui sotto) e momento per Filippo: prova i sei
   personaggi dal menu e decide salti e velocità (`src/missions/characters.json`).
