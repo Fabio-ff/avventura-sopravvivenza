@@ -14,6 +14,8 @@ export interface Solid {
   kind: SolidKind;
   min: Vec3;
   max: Vec3;
+  /** Tronco: blocca il personaggio ma non la vista (la camera e gli occlusori lo ignorano). */
+  sottile?: true;
 }
 
 /** Scatola da due angoli. */

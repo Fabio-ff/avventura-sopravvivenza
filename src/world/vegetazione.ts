@@ -21,6 +21,18 @@ export interface Piantina {
   rotazione: number;
 }
 
+/**
+ * Frazione dell'altezza a cui comincia la chioma, per forma (misurata sulle forme di `ambiente.ts`:
+ * il punto più basso della chioma disegnata sta sempre a questa quota o più in alto).
+ */
+export const BASE_CHIOMA: Readonly<Record<string, number>> = {
+  albero0: 0.45,
+  albero1: 0.3,
+  albero2: 0.55,
+  palma0: 0.7,
+  palma1: 0.7,
+};
+
 /** Generatore pseudo-casuale mulberry32. */
 export function rng(seme: number): () => number {
   let a = seme >>> 0;
