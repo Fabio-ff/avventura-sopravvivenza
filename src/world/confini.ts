@@ -46,6 +46,8 @@ const TRATTO_MAX = 30;
 const SALTO_MIN = 3;
 /** Ultimi metri di un lato in cui il confine sfuma in quello vicino. */
 const ANGOLO = 30;
+/** Dal limite, tratto di parete senza gradoni attorno agli angoli con l'altra parete e il fiume (più del rientro massimo). */
+const ANGOLO_LIBERO = RIENTRO_MAX + 1;
 const GRADONI = [0.8, 1.6, 2.4] as const;
 const PROFONDITA_GRADONE = 2;
 const ALTEZZA_PARETE_MIN = 10;
@@ -251,7 +253,8 @@ function altezzaConChioma(tipo: TipoPianta, variante: number, rand: () => number
 
 /** Parete di roccia: gradoni da 0,8 m, poi la parete piena fino al limite; massi e alberi ai piedi. */
 function parete(ctx: Ctx, lato: 'nord' | 'est'): void {
-  const q = quadro(lato, ctx.l);
+  const l = ctx.l;
+  const q = quadro(lato, l);
   const rand = rng(ctx.e.seme + (lato === 'nord' ? 11 : 22));
   for (const t of ctx.profili[lato]) {
     const { da, a, rientro: r } = t;
@@ -264,7 +267,29 @@ function parete(ctx: Ctx, lato: 'nord' | 'est'): void {
     const n = tre ? 3 : 2;
     for (let i = 0; i < n; i++) {
       const dMax = r - i * PROFONDITA_GRADONE;
-      scatola(ctx, q.rett(da, a, dMax - PROFONDITA_GRADONE, dMax), FONDO, GRADONI[i]!);
+      // negli angoli con l'altra parete e con il fiume non ci sono gradoni: una nicchia chiusa tra
+      // gradoni e massi sarebbe una buca da cui non si esce (il letto sta 1,1 m sotto il primo gradone)
+      const da1 = lato === 'est' ? Math.max(da, ANGOLO_LIBERO) : da;
+      const fine = Math.min(a, q.lunghezza - ANGOLO_LIBERO);
+      if (fine - da1 >= 0.5)
+        scatola(ctx, q.rett(da1, fine, dMax - PROFONDITA_GRADONE, dMax), FONDO, GRADONI[i]!);
+    }
+    // a nord-ovest la giungla sale sul primo gradone
+    if (lato === 'nord' && da < ANGOLO) {
+      const centro = r - PROFONDITA_GRADONE / 2;
+      for (let u = Math.max(da, 0) + 1; u < Math.min(a, ANGOLO) - 0.5; u += 2.4 + rand() * 0.8) {
+        const [tipo, variante] = formaCasuale(rand);
+        const p = q.punto(u, centro);
+        ctx.piante.push({
+          tipo,
+          variante,
+          x: p.x,
+          z: p.z,
+          altezza: 6 + rand() * 3,
+          rotazione: rand() * Math.PI * 2,
+          quota: GRADONI[0],
+        });
+      }
     }
     scatola(ctx, q.rett(da, a, 0, r - n * PROFONDITA_GRADONE), FONDO, altezza);
     ctx.occupato.push(q.rett(da, a, 0, r + PIEDI));

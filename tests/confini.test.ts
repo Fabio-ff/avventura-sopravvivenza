@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import levelJson from '../src/missions/palestra/level.json';
 import { buildLevel, validateLevel } from '../src/world/build-level';
 import { solidiSuolo } from '../src/world/esterno';
-import { createPlayer, stepPlayer } from '../src/player/controller';
+import { createPlayer, stepPlayer, teleport } from '../src/player/controller';
+import { createGriglia, solidiVicini } from '../src/world/griglia';
 import { profileFor } from '../src/player/profiles';
 import { generaConfini, profiliConfini, profiloFiume, profiloRientro } from '../src/world/confini';
 import { solidiForesta } from '../src/world/foresta';
@@ -295,5 +296,108 @@ describe('grande fiume (sud)', () => {
     verso(banca - 8);
     expect(state.position.y).toBeCloseTo(0, 3);
     expect(state.position.z).toBeLessThan(banca - 7);
+  });
+});
+
+describe('i confini tengono tutti', () => {
+  const livello = validateLevel(levelJson);
+  const costruito = buildLevel(livello);
+
+  it('nessuno arriva ai muri di sicurezza: il Ninja corre e salta per 15 s verso l’esterno', () => {
+    const profile = profileFor('ninja');
+    const griglia = createGriglia(costruito.fissi);
+    const vicine: Solid[] = [];
+    // punti ogni 20 m lungo i quattro lati, 30 m dentro: [x, z, direzione x, direzione z]
+    const partenze: [number, number, number, number][] = [];
+    for (let u = 10; u < L.maxX - L.minX; u += 20) {
+      partenze.push([L.minX + u, L.minZ + 30, 0, -1], [L.minX + u, L.maxZ - 30, 0, 1]);
+    }
+    for (let u = 10; u < L.maxZ - L.minZ; u += 20) {
+      partenze.push([L.maxX - 30, L.minZ + u, 1, 0], [L.minX + 30, L.minZ + u, -1, 0]);
+    }
+    expect(partenze.length).toBe(84);
+    let piuVicino = Infinity;
+    for (const [x, z, dx, dz] of partenze) {
+      const state = createPlayer({ x, y: 0, z });
+      teleport(state, { x, y: 0, z }, costruito.solids);
+      for (let n = 0; n < 60 * 15; n++) {
+        solidiVicini(griglia, costruito.mobili, state.position, vicine);
+        stepPlayer(
+          state,
+          { moveX: dx, moveY: -dz, walk: false, jump: Math.floor(n / 12) % 2 === 0, crouch: false },
+          0,
+          profile,
+          vicine,
+          1 / 60,
+        );
+        const p = state.position;
+        piuVicino = Math.min(piuVicino, p.x - L.minX, L.maxX - p.x, p.z - L.minZ, L.maxZ - p.z);
+        if (n % 60 === 0 || n === 60 * 15 - 1) {
+          expect(p.x, `da (${x}, ${z})`).toBeGreaterThan(L.minX + 2);
+          expect(p.x, `da (${x}, ${z})`).toBeLessThan(L.maxX - 2);
+          expect(p.z, `da (${x}, ${z})`).toBeGreaterThan(L.minZ + 2);
+          expect(p.z, `da (${x}, ${z})`).toBeLessThan(L.maxZ - 2);
+        }
+      }
+    }
+    expect(piuVicino).toBeGreaterThanOrEqual(2);
+  });
+
+  it('nessuna sacca senza uscita lungo i confini (salto 1,0 m, fascia di 40 m)', () => {
+    const celle = celleSenzaRitorno(costruito.solids, L, livello.partenza, 1.0);
+    const fascia = celle.filter(
+      (c) => c.x < L.minX + 40 || c.x > L.maxX - 40 || c.z < L.minZ + 40 || c.z > L.maxZ - 40,
+    );
+    expect(fascia.slice(0, 10)).toEqual([]);
+  });
+});
+
+describe('angoli', () => {
+  const ultimoEst = profili.est[profili.est.length - 1]!;
+
+  it('la parete scende verso il fiume ma resta alta almeno 10 m', () => {
+    const muro = confini.solidi.filter(
+      (s) => s.max.y >= 10 && s.min.z >= L.minZ + ultimoEst.da - 0.01 && s.max.x >= L.maxX - 0.01,
+    );
+    expect(muro.length).toBeGreaterThan(0);
+    for (const s of muro) {
+      expect(s.max.y).toBeGreaterThanOrEqual(10);
+      expect(s.max.y).toBeLessThanOrEqual(12.5);
+    }
+  });
+
+  it('a nord-ovest la giungla sale sul primo gradone', () => {
+    const suiGradoni = confini.piante.filter((p) => p.quota === 0.8);
+    expect(suiGradoni.length).toBeGreaterThan(3);
+    for (const p of suiGradoni) expect(p.x).toBeLessThan(L.minX + 30);
+    const solidi = solidiForesta(suiGradoni, 130000);
+    for (const s of solidi) expect(s.min.y).toBeCloseTo(0.8, 6);
+  });
+
+  it('negli angoli con l’altra parete e con il fiume non ci sono gradoni', () => {
+    const gradino = (s: Solid): boolean =>
+      [0.8, 1.6, 2.4].some((q) => Math.abs(s.max.y - q) < 1e-9);
+    const nordEst = confini.solidi.filter(
+      (s) => gradino(s) && s.max.x > L.maxX - 26 && s.min.z < L.minZ + 26,
+    );
+    const sudEst = confini.solidi.filter(
+      (s) => gradino(s) && s.max.x > L.maxX - 26 && s.max.z > L.maxZ - 26,
+    );
+    expect(nordEst).toEqual([]);
+    expect(sudEst).toEqual([]);
+  });
+
+  it("nessuna sacca senza uscita nemmeno con altri semi (prima negli angoli ce n'erano)", () => {
+    for (const seme of [2, 6, 27, 28]) {
+      const l = validateLevel({ ...levelJson, esterno: { ...levelJson.esterno, seme } });
+      const c = buildLevel(l);
+      const celle = celleSenzaRitorno(c.solids, l.esterno!.limiti, l.partenza, 1.0);
+      const lim = l.esterno!.limiti;
+      const fascia = celle.filter(
+        (p) =>
+          p.x < lim.minX + 40 || p.x > lim.maxX - 40 || p.z < lim.minZ + 40 || p.z > lim.maxZ - 40,
+      );
+      expect(fascia.slice(0, 5), `seme ${seme}`).toEqual([]);
+    }
   });
 });
