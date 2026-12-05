@@ -55,19 +55,21 @@ export function distanzaDa(r: Rettangolo, x: number, z: number): number {
   return Math.hypot(dx, dz);
 }
 
-/** `n` piante in una fascia tra FASCIA_MIN e FASCIA_MAX metri fuori dal perimetro. */
+/** `n` piante in una fascia tra `fasciaMin` e `fasciaMax` metri fuori dal perimetro (solo aspetto). */
 export function disponiVegetazione(
   perimetro: Rettangolo,
   n: number,
   seme: number = 20261121,
+  fasciaMin: number = FASCIA_MIN,
+  fasciaMax: number = FASCIA_MAX,
 ): Piantina[] {
   const rand = rng(seme);
   const out: Piantina[] = [];
   const largo: Rettangolo = {
-    minX: perimetro.minX - FASCIA_MAX,
-    maxX: perimetro.maxX + FASCIA_MAX,
-    minZ: perimetro.minZ - FASCIA_MAX,
-    maxZ: perimetro.maxZ + FASCIA_MAX,
+    minX: perimetro.minX - fasciaMax,
+    maxX: perimetro.maxX + fasciaMax,
+    minZ: perimetro.minZ - fasciaMax,
+    maxZ: perimetro.maxZ + fasciaMax,
   };
   let tentativi = 0;
   while (out.length < n && tentativi < n * 50) {
@@ -75,7 +77,7 @@ export function disponiVegetazione(
     const x = largo.minX + rand() * (largo.maxX - largo.minX);
     const z = largo.minZ + rand() * (largo.maxZ - largo.minZ);
     const d = distanzaDa(perimetro, x, z);
-    if (d < FASCIA_MIN || d > FASCIA_MAX) continue;
+    if (d < fasciaMin || d > fasciaMax) continue;
     const r = rand();
     const tipo: TipoPianta = r < 0.5 ? 'albero' : r < 0.8 ? 'palma' : 'roccia';
     const altezza = tipo === 'roccia' ? 1 + rand() * 2.5 : 8 + rand() * 6;

@@ -143,14 +143,12 @@ export function pianteDelLivello(level: LevelData): readonly Piantina[] {
         (i) => r.minX >= i.minX && r.maxX <= i.maxX && r.minZ >= i.minZ && r.maxZ <= i.maxZ,
       );
     const vietati = level.scatole
-      .map(
-        (b): Rettangolo => ({
-          minX: b.posizione.x - b.dimensioni.x / 2,
-          maxX: b.posizione.x + b.dimensioni.x / 2,
-          minZ: b.posizione.z - b.dimensioni.z / 2,
-          maxZ: b.posizione.z + b.dimensioni.z / 2,
-        }),
-      )
+      .map((b): Rettangolo => ({
+        minX: b.posizione.x - b.dimensioni.x / 2,
+        maxX: b.posizione.x + b.dimensioni.x / 2,
+        minZ: b.posizione.z - b.dimensioni.z / 2,
+        maxZ: b.posizione.z + b.dimensioni.z / 2,
+      }))
       .filter((r) => !dentro(r));
     piante = disponiForesta(e, vietati);
     pianteInCache.set(level, piante);

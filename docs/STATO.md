@@ -44,6 +44,19 @@
   suolo vero. Mai provato a mano: uscire dai cancelli, camminare fino a un limite, "Riprova!" da lontano,
   l'aspetto del prato e il piano finto oltre i limiti a schermo.
 
+- Esterno esplorabile, Task 2 (branch `esterno/foresta`): foresta solida. 4.200 tra alberi e palme e 700 rocce
+  (seme del livello, densità variabile con un rumore a bassa frequenza), una scatola di collisione per pianta
+  (tronchi `sottile`: la camera e gli occlusori li ignorano; rocce alte al massimo 1 m). Radure e sentieri
+  in `level.json` (già con i posti dei luoghi del Task 4), tronchi a 2 m l'uno dall'altro, nessuna chioma sotto
+  i 5 m. Disegno a zolle di 60 m (un InstancedMesh per zolla e forma, spente oltre 90 m più mezza diagonale),
+  sentieri come strisce chiare a quota 0,02, fascia di piante solo visive oltre i limiti (40 m). Il disegno
+  delle piante sta in `src/world/piante-mesh.ts`. Misure in Chromium headless con rendering software
+  (`renderer.info.render`): partenza (radura) 78 chiamate / 90.574 triangoli; bosco fitto (165, -245)
+  39 / 61.554; davanti al cancello (0, 14) 84 / 103.370; radura del laghetto 49 / 106.122. Sul tablet non
+  misurato. Mai provato a mano: girare nella foresta con tastiera e touch, se le zolle che spariscono oltre
+  la nebbia si notano contro l'orizzonte dipinto (negli screenshot fermi non si vede nulla, in movimento non
+  verificato), sensazione dei tronchi larghi (fino a 1,1 m) e delle rocce.
+
 ## Prossimo passo
 - Prova sul tablet della palestra (touch, fps da annotare qui sotto) e momento per Filippo: prova i sei
   personaggi dal menu e decide salti e velocità (`src/missions/characters.json`).
