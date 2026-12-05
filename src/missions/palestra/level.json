@@ -288,12 +288,12 @@
       "posizione": {
         "x": -10.5,
         "y": 2.5,
-        "z": -41
+        "z": -54
       },
       "dimensioni": {
         "x": 1,
         "y": 7,
-        "z": 100
+        "z": 74
       },
       "colore": "#5b6b8c",
       "materiale": "muro"
@@ -303,12 +303,12 @@
       "nome": "recinto retro",
       "tipo": "fisso",
       "posizione": {
-        "x": 0,
+        "x": -6.5,
         "y": 2.5,
         "z": 9.5
       },
       "dimensioni": {
-        "x": 22,
+        "x": 9,
         "y": 7,
         "z": 1
       },
@@ -320,12 +320,12 @@
       "nome": "recinto fondo",
       "tipo": "fisso",
       "posizione": {
-        "x": 0,
+        "x": -6.5,
         "y": 2.5,
         "z": -91.5
       },
       "dimensioni": {
-        "x": 22,
+        "x": 9,
         "y": 7,
         "z": 1
       },
@@ -433,6 +433,187 @@
       },
       "colore": "#5b6b8c",
       "materiale": "muro"
+    },
+    {
+      "id": 26,
+      "nome": "recinto retro 2",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 6.5,
+        "y": 2.5,
+        "z": 9.5
+      },
+      "dimensioni": {
+        "x": 9,
+        "y": 7,
+        "z": 1
+      },
+      "colore": "#5b6b8c",
+      "materiale": "muro"
+    },
+    {
+      "id": 27,
+      "nome": "recinto retro architrave",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 0,
+        "y": 4.75,
+        "z": 9.5
+      },
+      "dimensioni": {
+        "x": 4,
+        "y": 2.5,
+        "z": 1
+      },
+      "colore": "#5b6b8c",
+      "materiale": "muro"
+    },
+    {
+      "id": 28,
+      "nome": "recinto retro soglia",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 0,
+        "y": -0.5,
+        "z": 9.5
+      },
+      "dimensioni": {
+        "x": 4,
+        "y": 1,
+        "z": 1
+      },
+      "colore": "#b9b2a3",
+      "materiale": "pietra"
+    },
+    {
+      "id": 32,
+      "nome": "recinto fondo 2",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 6.5,
+        "y": 2.5,
+        "z": -91.5
+      },
+      "dimensioni": {
+        "x": 9,
+        "y": 7,
+        "z": 1
+      },
+      "colore": "#5b6b8c",
+      "materiale": "muro"
+    },
+    {
+      "id": 33,
+      "nome": "recinto fondo architrave",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 0,
+        "y": 4.75,
+        "z": -91.5
+      },
+      "dimensioni": {
+        "x": 4,
+        "y": 2.5,
+        "z": 1
+      },
+      "colore": "#5b6b8c",
+      "materiale": "muro"
+    },
+    {
+      "id": 34,
+      "nome": "recinto fondo soglia",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 0,
+        "y": -0.5,
+        "z": -91.5
+      },
+      "dimensioni": {
+        "x": 4,
+        "y": 1,
+        "z": 1
+      },
+      "colore": "#b9b2a3",
+      "materiale": "pietra"
+    },
+    {
+      "id": 29,
+      "nome": "recinto ovest 2",
+      "tipo": "fisso",
+      "posizione": {
+        "x": -10.5,
+        "y": 2.5,
+        "z": -2
+      },
+      "dimensioni": {
+        "x": 1,
+        "y": 7,
+        "z": 22
+      },
+      "colore": "#5b6b8c",
+      "materiale": "muro"
+    },
+    {
+      "id": 30,
+      "nome": "recinto ovest architrave",
+      "tipo": "fisso",
+      "posizione": {
+        "x": -10.5,
+        "y": 4.75,
+        "z": -15
+      },
+      "dimensioni": {
+        "x": 1,
+        "y": 2.5,
+        "z": 4
+      },
+      "colore": "#5b6b8c",
+      "materiale": "muro"
+    },
+    {
+      "id": 31,
+      "nome": "recinto ovest soglia",
+      "tipo": "fisso",
+      "posizione": {
+        "x": -10.5,
+        "y": -0.5,
+        "z": -15
+      },
+      "dimensioni": {
+        "x": 1,
+        "y": 1,
+        "z": 4
+      },
+      "colore": "#b9b2a3",
+      "materiale": "pietra"
     }
-  ]
+  ],
+  "esterno": {
+    "limiti": {
+      "minX": -200,
+      "maxX": 200,
+      "minZ": -280,
+      "maxZ": 160
+    },
+    "impronta": [
+      {
+        "minX": -11,
+        "maxX": 11,
+        "minZ": -92,
+        "maxZ": 10
+      },
+      {
+        "minX": 11,
+        "maxX": 15,
+        "minZ": -74,
+        "maxZ": -36
+      }
+    ],
+    "seme": 20261205,
+    "alberi": 3500,
+    "rocce": 700,
+    "radure": [],
+    "sentieri": [],
+    "acque": []
+  }
 }
