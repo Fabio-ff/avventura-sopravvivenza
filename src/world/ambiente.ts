@@ -194,6 +194,31 @@ function terrenoEsterno(l: Rettangolo, margine: number): THREE.Mesh {
   );
 }
 
+/** Unione di rettangoli come rettangoli senza sovrapposizioni (strisce lungo x). */
+export function unioneRettangoli(rettangoli: readonly Rettangolo[]): Rettangolo[] {
+  const xs = [...new Set(rettangoli.flatMap((r) => [r.minX, r.maxX]))].sort((a, b) => a - b);
+  const out: Rettangolo[] = [];
+  for (let i = 0; i + 1 < xs.length; i++) {
+    const minX = xs[i]!;
+    const maxX = xs[i + 1]!;
+    const intervalli = rettangoli
+      .filter((r) => r.minX <= minX && r.maxX >= maxX)
+      .map((r) => [r.minZ, r.maxZ] as const)
+      .sort((a, b) => a[0] - b[0]);
+    let z0 = 0;
+    let z1 = -Infinity;
+    for (const [a, b] of intervalli) {
+      if (a > z1) {
+        if (z1 > z0) out.push({ minX, maxX, minZ: z0, maxZ: z1 });
+        z0 = a;
+        z1 = b;
+      } else z1 = Math.max(z1, b);
+    }
+    if (z1 > z0) out.push({ minX, maxX, minZ: z0, maxZ: z1 });
+  }
+  return out;
+}
+
 /** Parti (parametro 0..1) del segmento a-b che non stanno dentro nessuna delle `acque`. */
 export function trattiAsciutti(
   a: Punto,
@@ -428,7 +453,15 @@ export function createAmbiente(level: LevelData): Ambiente {
       group.add(piano);
       // laghetto e ruscello: i loro rettangoli, con le coordinate della texture del fiume (le onde si
       // raccordano dove il ruscello arriva al fiume) e un solo disegno
-      const piccole = esterno.acque.filter((a) => a.nome !== 'fiume').flatMap((a) => a.rettangoli);
+      // senza sovrapposizioni tra loro e senza entrare nel piano del fiume (piani trasparenti alla stessa quota
+      // disegnati due volte sfarfallerebbero)
+      const piccole = unioneRettangoli(
+        esterno.acque
+          .filter((a) => a.nome !== 'fiume')
+          .flatMap((a) => a.rettangoli)
+          .map((r) => ({ ...r, maxZ: Math.min(r.maxZ, nord) }))
+          .filter((r) => r.minZ < r.maxZ),
+      );
       if (piccole.length > 0) {
         const minX = l.minX - MARGINE_PIANO;
         const pianoPiccolo = new THREE.Mesh(
@@ -449,6 +482,7 @@ export function createAmbiente(level: LevelData): Ambiente {
     const solidi = toSolids(level);
     luoghi = creaLuoghiMesh(
       level.scatole.flatMap((b, i) => (b.forma ? [{ solid: solidi[i]!, forma: b.forma }] : [])),
+      level.scatole.flatMap((b, i) => (!b.forma && b.tipo === 'fisso' ? [solidi[i]!] : [])),
     );
     group.add(luoghi.group);
   } else {

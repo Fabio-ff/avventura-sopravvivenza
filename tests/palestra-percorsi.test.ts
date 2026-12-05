@@ -255,10 +255,11 @@ describe('uscita dai cancelli e limiti del mondo', () => {
     // Nessun vuoto: sotto ogni punto fuori dalla palestra c'è del suolo. Si guarda dall'alto di 0,5 m:
     // piattaforme e scalini bassi (platea, primo scalino) contano come suolo, mentre ciò che è più alto
     // (gradoni, massi) lo si ignora e sotto c'è comunque il suolo vero. Sulla terraferma la quota è almeno 0
-    // (una platea o uno scalino sopra il suolo va bene, un buco no); dentro un'acqua bassa è almeno -0,3
-    // (il letto, oppure una pietra sul letto); sul bordo di un'acqua vale sia la riva sia il letto.
-    // In nessun punto si scende sotto -0,3 m.
+    // (una platea o uno scalino sopra il suolo va bene, un buco no). Dentro un'acqua bassa il letto sta
+    // esattamente a -0,3 (se l'acqua non fosse scavata si troverebbe 0), tranne sulle pietre del guado, la
+    // cui cima sta a 0. Sul bordo di un'acqua vale sia la riva sia il letto. Mai sotto -0,3 m.
     const bagnati = acque.flatMap((a) => a.rettangoli);
+    const pietre = level.scatole.filter((b) => b.nome.startsWith('guado:'));
     for (let x = limiti.minX; x <= limiti.maxX; x += 2) {
       for (let z = limiti.minZ; z <= limiti.maxZ; z += 2) {
         if (impronta.some((r) => x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.maxZ))
@@ -266,10 +267,16 @@ describe('uscita dai cancelli e limiti del mondo', () => {
         const dentro = bagnati.some((r) => x > r.minX && x < r.maxX && z > r.minZ && z < r.maxZ);
         const sulBordo =
           !dentro && bagnati.some((r) => x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.maxZ);
+        const suPietra = pietre.some(
+          (b) =>
+            Math.abs(x - b.posizione.x) <= b.dimensioni.x / 2 &&
+            Math.abs(z - b.posizione.z) <= b.dimensioni.z / 2,
+        );
         const quota = groundBelow(solids, x, z, 0.5);
         expect(quota, `x=${x} z=${z}`).not.toBeNull();
         expect(quota!, `x=${x} z=${z}`).toBeGreaterThanOrEqual(-0.3);
         if (!dentro && !sulBordo) expect(quota!, `x=${x} z=${z}`).toBeGreaterThanOrEqual(0);
+        else if (dentro) expect(quota!, `x=${x} z=${z}`).toBe(suPietra ? 0 : -0.3);
       }
     }
   });

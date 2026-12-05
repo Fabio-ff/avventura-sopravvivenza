@@ -7,10 +7,10 @@ import {
   validateLevel,
   type LevelBox,
 } from '../src/world/build-level';
-import { trattiAsciutti } from '../src/world/ambiente';
+import { trattiAsciutti, unioneRettangoli } from '../src/world/ambiente';
 import { mezzoLato } from '../src/world/foresta';
 import { celleSenzaRitorno } from '../src/world/raggiungibile';
-import type { Vec3 } from '../src/world/solids';
+import { groundBelow, type Vec3 } from '../src/world/solids';
 import { run, type Waypoint } from './aiuti-percorsi';
 
 const level = validateLevel(levelJson);
@@ -175,10 +175,25 @@ describe('laghetto e ruscello', () => {
     expect(s.events).toEqual([]);
   });
 
-  it('nel laghetto e nel ruscello il fondo sta a -0,3 m', () => {
-    const nomi = esterno.acque.map((a) => a.nome);
-    expect(nomi).toContain('laghetto');
-    expect(nomi).toContain('ruscello');
+  it('il laghetto e il ruscello sono scavati: il fondo sta a -0,3 m', () => {
+    expect(esterno.acque.map((a) => a.nome)).toEqual(
+      expect.arrayContaining(['laghetto', 'ruscello']),
+    );
+    // centro del laghetto, un punto per ogni tratto del ruscello (anche il ramo verso il fiume)
+    const punti: [string, number, number][] = [
+      ['laghetto', -120, -40],
+      ['ruscello ovest', -120, 85],
+      ['ruscello scarto', -80, 90],
+      ['ruscello centro', -60, 95],
+      ['ruscello est', 100, 85],
+      ['ramo a sud', 150, 110],
+    ];
+    for (const [nome, x, z] of punti) expect(groundBelow(SOLIDI, x, z, 0.5), nome).toBe(-0.3);
+    // e fuori dall'acqua il suolo sta a 0
+    expect(groundBelow(SOLIDI, -100, -40, 0.5)).toBe(0);
+    expect(groundBelow(SOLIDI, -60, 85, 0.5)).toBe(0);
+    // a piedi nel laghetto il personaggio scende davvero sul fondo
+    expect(fai('laghetto').minY).toBeCloseTo(-0.3, 2);
   });
 
   it('passa il guado sulle pietre', () => {
@@ -188,6 +203,16 @@ describe('laghetto e ruscello', () => {
     const tutto = fai('guado');
     expect(tutto.state.position.z).toBeGreaterThan(91);
     expect(tutto.events).toEqual([]);
+    // sulle pietre non si tocca mai il fondo del ruscello (a -0,3 m)
+    expect(tutto.minY).toBeGreaterThanOrEqual(-0.01);
+  });
+
+  it('senza le pietre il guado si attraversa sul fondo: il test sopra le distingue', () => {
+    const senza = SOLIDI.filter(
+      (s) => !luoghi.some((b) => b.id === s.id && b.nome.startsWith('guado:')),
+    );
+    const r = run('golem', percorsi.guado!.da, percorsi.guado!.tappe, senza);
+    expect(r.minY).toBeCloseTo(-0.3, 2);
   });
 });
 
@@ -198,6 +223,28 @@ describe('rovine', () => {
     // sulla platea (alta 0,1 m)
     expect(r.state.position.y).toBeCloseTo(0.1, 3);
     expect(r.events).toEqual([]);
+  });
+
+  it("l'architrave sta sopra l'arco a 3,5 m: libero sotto, chiuso sopra", () => {
+    // sotto l'arco si sta in piedi sulla platea; da sopra il suolo è la cima dell'architrave
+    expect(groundBelow(SOLIDI, 0, -195, 3.4)).toBeCloseTo(0.1, 6);
+    expect(groundBelow(SOLIDI, 0, -195, 10)).toBeCloseTo(4.2, 6);
+    const architrave = SOLIDI.find(
+      (s) => s.min.y > 3 && s.min.y < 4 && s.min.x <= -1.5 && s.max.x >= 1.5,
+    );
+    expect(architrave?.min.y).toBeCloseTo(3.5, 6);
+    // nessuna scatola tra 0,1 e 3,5 m nella luce dell'arco
+    const dentro = SOLIDI.filter(
+      (s) =>
+        s.kind !== 'pericolo' &&
+        s.min.x < 1 &&
+        s.max.x > -1 &&
+        s.min.z < -194.5 &&
+        s.max.z > -195.5 &&
+        s.max.y > 0.1 &&
+        s.min.y < 3.5,
+    );
+    expect(dentro).toEqual([]);
   });
 });
 
@@ -248,7 +295,15 @@ describe('campo di massi', () => {
 
 describe('in tutti i luoghi', () => {
   it('nessun luogo fa perdere vite', () => {
-    const fuori = level.scatole.filter((b) => b.tipo === 'pericolo' && b.id >= 200);
+    const nellaPalestra = (b: LevelBox): boolean =>
+      esterno.impronta.some(
+        (i) =>
+          b.posizione.x - b.dimensioni.x / 2 >= i.minX &&
+          b.posizione.x + b.dimensioni.x / 2 <= i.maxX &&
+          b.posizione.z - b.dimensioni.z / 2 >= i.minZ &&
+          b.posizione.z + b.dimensioni.z / 2 <= i.maxZ,
+      );
+    const fuori = level.scatole.filter((b) => b.tipo === 'pericolo' && !nellaPalestra(b));
     expect(fuori).toEqual([]);
     for (const chiave of ['scalinata', 'gradoni', 'laghetto', 'ruscello', 'guado', 'arco']) {
       expect(
@@ -297,15 +352,49 @@ describe('disegno a roccia e sentieri', () => {
     expect(p.posizione.y + p.dimensioni.y / 2).toBeCloseTo(0.1, 6);
   });
 
-  it('validateLevel rifiuta una forma sconosciuta o su una scatola mobile', () => {
+  it('validateLevel rifiuta una forma sconosciuta, su scatola mobile, nella palestra o senza esterno', () => {
+    const lontana = { ...levelJson.scatole[0], posizione: { x: 60, y: -0.5, z: 60 } };
     const conBox = (extra: Record<string, unknown>) =>
       validateLevel({
         ...levelJson,
-        scatole: [...levelJson.scatole, { ...levelJson.scatole[0], id: 7000, ...extra }],
+        scatole: [...levelJson.scatole, { ...lontana, id: 7000, ...extra }],
       });
     expect(() => conBox({ forma: 'roccia' })).not.toThrow();
     expect(() => conBox({ forma: 'oro' })).toThrow(/forma/);
     expect(() => conBox({ forma: 'roccia', tipo: 'spingibile' })).toThrow(/forma/);
+    // dentro la palestra la scatola sparirebbe: la lastra della partenza non può avere una forma
+    expect(() =>
+      validateLevel({
+        ...levelJson,
+        scatole: [{ ...levelJson.scatole[0], forma: 'roccia' }, ...levelJson.scatole.slice(1)],
+      }),
+    ).toThrow(/forma.*palestra/);
+    // senza `esterno` nessuno disegna la roccia
+    const senzaEsterno = { partenza: levelJson.partenza, scatole: levelJson.scatole };
+    expect(() =>
+      validateLevel({
+        ...senzaEsterno,
+        scatole: [...levelJson.scatole, { ...lontana, id: 7000, forma: 'roccia' }],
+      }),
+    ).toThrow(/forma.*esterno/);
+  });
+
+  it('le acque disegnate non si sovrappongono: unione in rettangoli disgiunti', () => {
+    const r = unioneRettangoli([
+      { minX: 0, maxX: 10, minZ: 0, maxZ: 5 },
+      { minX: 8, maxX: 12, minZ: 0, maxZ: 15 },
+      { minX: 30, maxX: 40, minZ: 0, maxZ: 5 },
+    ]);
+    const area = r.reduce((a, q) => a + (q.maxX - q.minX) * (q.maxZ - q.minZ), 0);
+    expect(area).toBeCloseTo(10 * 5 + 4 * 15 - 2 * 5 + 10 * 5, 6);
+    for (let i = 0; i < r.length; i++)
+      for (let j = i + 1; j < r.length; j++) {
+        const a = r[i]!;
+        const b = r[j]!;
+        const sovrapposti =
+          a.minX < b.maxX && a.maxX > b.minX && a.minZ < b.maxZ && a.maxZ > b.minZ;
+        expect(sovrapposti).toBe(false);
+      }
   });
 
   it("il sentiero non si disegna dove passa nell'acqua", () => {

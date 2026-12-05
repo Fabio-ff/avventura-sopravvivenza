@@ -113,6 +113,19 @@ export function validateLevel(raw: unknown): LevelData {
   });
   const level: LevelData = { partenza, scatole };
   if (root.esterno !== undefined) level.esterno = validateEsterno(root.esterno, partenza);
+  // la roccia la disegna l'ambientazione dell'esterno: senza `esterno`, o dentro la palestra, la scatola sparirebbe
+  for (const b of scatole) {
+    if (!b.forma) continue;
+    if (!level.esterno) throw new Error(`Scatola ${b.id}: la forma serve un livello con "esterno"`);
+    const x0 = b.posizione.x - b.dimensioni.x / 2;
+    const x1 = b.posizione.x + b.dimensioni.x / 2;
+    const z0 = b.posizione.z - b.dimensioni.z / 2;
+    const z1 = b.posizione.z + b.dimensioni.z / 2;
+    if (
+      level.esterno.impronta.some((i) => x0 < i.maxX && x1 > i.minX && z0 < i.maxZ && z1 > i.minZ)
+    )
+      throw new Error(`Scatola ${b.id}: la forma non vale per le scatole della palestra`);
+  }
   if (!standsOnSlab(toSolids(level), partenza))
     throw new Error('Livello: il punto di partenza deve stare sopra una lastra (scatola fissa)');
   return level;

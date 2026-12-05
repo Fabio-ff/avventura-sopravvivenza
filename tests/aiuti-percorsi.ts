@@ -38,6 +38,8 @@ export interface Result {
   outside: boolean;
   solids: Solid[];
   maxY: number;
+  /** Quota più bassa toccata dal personaggio durante il percorso. */
+  minY: number;
 }
 
 /** Cammina da waypoint a waypoint con camera a yaw 0 (avanti = -z, destra = +x). */
@@ -54,6 +56,7 @@ export function run(
   const events: PlayerEvent[] = [];
   let outside = false;
   let maxY = start.y;
+  let minY = start.y;
   let i = 0;
   for (let n = 0; n < 60 * 90 && i < waypoints.length; n++) {
     const w = waypoints[i]!;
@@ -74,11 +77,12 @@ export function run(
     events.push(...stepPlayer(state, input, 0, profile, solids, DT));
     if (!inside(state.position)) outside = true;
     maxY = Math.max(maxY, state.position.y);
+    minY = Math.min(minY, state.position.y);
   }
   if (i < waypoints.length && !(pushLast && i === waypoints.length - 1))
     throw new Error(`bloccato al waypoint ${i} in ${JSON.stringify(state.position)}`);
   // si lascia riposare un istante
   const idle: PlayerInput = { moveX: 0, moveY: 0, walk: false, jump: false, crouch: false };
   for (let n = 0; n < 60; n++) stepPlayer(state, idle, 0, profile, solids, DT);
-  return { state, events, outside, solids, maxY };
+  return { state, events, outside, solids, maxY, minY };
 }

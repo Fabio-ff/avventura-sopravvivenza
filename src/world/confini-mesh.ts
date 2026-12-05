@@ -185,8 +185,8 @@ function roccia(
       y += dy * spinta;
       z += dz * spinta;
     }
-    if (luogo && sopra) {
-      // cima piatta: nessuno spostamento in altezza
+    if (luogo && (sopra || py < -hy + 1e-4)) {
+      // cima piatta e base appoggiata: nessuno spostamento in altezza
       y = py;
     }
     if (sopra) y += alto * caso(px, 7, pz, seme + 3);
@@ -272,7 +272,11 @@ function tronco(
 
 /** Pareti, massi e tronchi caduti: roccia irregolare, unita in una mesh per zolla. */
 function scatole(
-  confini: Pick<Confini, 'solidi'> & { tipi: ReadonlyMap<number, TipoDisegno> },
+  confini: Pick<Confini, 'solidi'> & {
+    tipi: ReadonlyMap<number, TipoDisegno>;
+    /** Altre scatole (non disegnate qui) che le rocce toccano: lì i vertici non si muovono. */
+    contorno?: readonly Solid[];
+  },
   materiale: THREE.Material,
   out: Zolla[],
   group: THREE.Group,
@@ -288,10 +292,9 @@ function scatole(
     const tipo = confini.tipi.get(s.id) ?? 'parete';
     const vicini =
       tipo === 'blocco' || tipo === 'collina'
-        ? confini.solidi.filter(
+        ? [...confini.solidi, ...(confini.contorno ?? [])].filter(
             (v) =>
               v !== s &&
-              confini.tipi.get(v.id) !== undefined &&
               v.min.x <= s.max.x + 0.01 &&
               v.max.x >= s.min.x - 0.01 &&
               v.min.y <= s.max.y + 0.01 &&
@@ -406,14 +409,18 @@ export interface LuogoRoccia {
 }
 
 /** Disegna le scatole dei luoghi come roccia a facce piatte: la collisione resta la scatola. */
-export function creaLuoghiMesh(luoghi: readonly LuogoRoccia[]): ConfiniMesh {
+export function creaLuoghiMesh(
+  luoghi: readonly LuogoRoccia[],
+  /** Le altre scatole dei luoghi (scalinata, muri...), contro cui le rocce non si ritirano. */
+  contorno: readonly Solid[] = [],
+): ConfiniMesh {
   const group = new THREE.Group();
   const zolle: Zolla[] = [];
   const tipi = new Map<number, TipoDisegno>(
     luoghi.map((l) => [l.solid.id, l.forma === 'collina' ? 'collina' : 'blocco']),
   );
   scatole(
-    { solidi: luoghi.map((l) => l.solid), tipi },
+    { solidi: luoghi.map((l) => l.solid), tipi, contorno },
     new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
     zolle,
     group,
