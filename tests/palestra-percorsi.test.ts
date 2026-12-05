@@ -1,7 +1,7 @@
 // Percorsi scriptati sul vero level.json, con stepPlayer a 1/60 s.
 import { describe, expect, it } from 'vitest';
 import levelJson from '../src/missions/palestra/level.json';
-import { toSolids, validateLevel } from '../src/world/build-level';
+import { buildLevel, toSolids, validateLevel } from '../src/world/build-level';
 import { muriDiSicurezza, solidiSuolo } from '../src/world/esterno';
 import {
   createPlayer,
@@ -365,6 +365,27 @@ describe('uscita dai cancelli e limiti del mondo', () => {
         expect(p.z).toBeGreaterThanOrEqual(limiti.minZ);
         expect(p.z).toBeLessThanOrEqual(limiti.maxZ);
       }
+    }
+  });
+});
+
+describe('foresta', () => {
+  it('golden percorre ogni sentiero da capo a fondo senza bloccarsi', () => {
+    const costruito = buildLevel(level);
+    const sentieri = level.esterno!.sentieri;
+    expect(sentieri.length).toBe(6);
+    for (const [i, s] of sentieri.entries()) {
+      const r = run(
+        'golden',
+        { x: s[0]!.x, y: 0, z: s[0]!.z },
+        s.slice(1).map((p) => ({ x: p.x, z: p.z, reach: 1 })),
+        costruito.solids,
+      );
+      expect(
+        r.events.filter((e) => e.type === 'caduto'),
+        `sentiero ${i}`,
+      ).toEqual([]);
+      expect(r.state.position.y, `sentiero ${i}`).toBeCloseTo(0, 3);
     }
   });
 });

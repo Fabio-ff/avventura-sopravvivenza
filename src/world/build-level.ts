@@ -1,10 +1,11 @@
 // Dal file del livello alle scatole di collisione e alle mesh. La validazione è pura.
 import * as THREE from 'three';
+import { disponiForesta, solidiForesta } from './foresta';
 import { muriDiSicurezza, solidiSuolo, validateEsterno, type Esterno } from './esterno';
 import { createMover, placeMover, validateMoto, type Moto, type Mover } from './movers';
 import { box, type Solid, type SolidKind, type Vec3 } from './solids';
 import { worldBoxUVs } from './uv-mondo';
-import type { Rettangolo } from './vegetazione';
+import type { Piantina, Rettangolo } from './vegetazione';
 
 /** Texture disponibili per le scatole; senza `materiale` la scatola è a tinta unita. */
 export type Materiale = 'erba' | 'pietra' | 'muro';
@@ -125,6 +126,38 @@ export function improntaPalestra(level: LevelData): Rettangolo {
   return r;
 }
 
+const pianteInCache = new WeakMap<LevelData, Piantina[]>();
+
+/**
+ * Piante e rocce dell'esterno (vuote senza `esterno`). I luoghi sono le scatole del livello che
+ * non stanno dentro l'impronta della palestra: la foresta li lascia liberi. Il risultato si tiene
+ * in memoria, così scatole e disegno usano la stessa foresta.
+ */
+export function pianteDelLivello(level: LevelData): readonly Piantina[] {
+  const e = level.esterno;
+  if (!e) return [];
+  let piante = pianteInCache.get(level);
+  if (!piante) {
+    const dentro = (r: Rettangolo): boolean =>
+      e.impronta.some(
+        (i) => r.minX >= i.minX && r.maxX <= i.maxX && r.minZ >= i.minZ && r.maxZ <= i.maxZ,
+      );
+    const vietati = level.scatole
+      .map(
+        (b): Rettangolo => ({
+          minX: b.posizione.x - b.dimensioni.x / 2,
+          maxX: b.posizione.x + b.dimensioni.x / 2,
+          minZ: b.posizione.z - b.dimensioni.z / 2,
+          maxZ: b.posizione.z + b.dimensioni.z / 2,
+        }),
+      )
+      .filter((r) => !dentro(r));
+    piante = disponiForesta(e, vietati);
+    pianteInCache.set(level, piante);
+  }
+  return piante;
+}
+
 function standsOnSlab(solids: readonly Solid[], p: Vec3): boolean {
   return solids.some(
     (s) =>
@@ -158,7 +191,7 @@ export function toSolids(level: LevelData): Solid[] {
 }
 
 export interface BuiltLevel {
-  /** Tutte le scatole: quelle del livello, poi il suolo, poi i muri di sicurezza. */
+  /** Tutte le scatole: quelle del livello, il suolo, i muri di sicurezza, poi la foresta. */
   solids: Solid[];
   /** Le scatole `fisso` di `solids`: vanno nella griglia. */
   fissi: Solid[];
@@ -181,9 +214,14 @@ export interface BuiltLevel {
 /** Costruisce scatole e mesh. Le mesh di `spingibile` e `pericolo` seguono il rispettivo `Solid`. */
 export function buildLevel(level: LevelData): BuiltLevel {
   const delLivello = toSolids(level);
-  // suolo e muri di sicurezza non hanno mesh qui: il suolo lo disegna l'ambientazione
+  // suolo, muri di sicurezza e foresta non hanno mesh qui: li disegna l'ambientazione
   const solids = level.esterno
-    ? [...delLivello, ...solidiSuolo(level.esterno), ...muriDiSicurezza(level.esterno.limiti)]
+    ? [
+        ...delLivello,
+        ...solidiSuolo(level.esterno),
+        ...muriDiSicurezza(level.esterno.limiti),
+        ...solidiForesta(pianteDelLivello(level)),
+      ]
     : delLivello;
   const group = new THREE.Group();
   const meshes = new Map<number, THREE.Mesh>();
