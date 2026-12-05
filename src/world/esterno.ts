@@ -1,4 +1,5 @@
 // L'esterno della palestra: limiti del mondo, suolo solido e muri di sicurezza. Puro, senza three.
+import { rettangoliFiume } from './confini';
 import { box, type Solid, type Vec3 } from './solids';
 import type { Rettangolo } from './vegetazione';
 
@@ -25,11 +26,13 @@ export interface Esterno {
   acque: Acqua[];
 }
 
-/** Id riservati alle scatole generate: i muri di sicurezza 9001–9004, il suolo da 9100. */
+/** Id riservati alle scatole generate: i muri di sicurezza 9001–9004, suolo e letti delle acque da 9100. */
 export const ID_SICUREZZA = 9001;
 export const ID_SUOLO = 9100;
 
 const SPESSORE_SUOLO = 1;
+/** Quota del letto delle acque basse (si entra e si esce camminando: STEP_HEIGHT è 0,35). */
+export const QUOTA_LETTO = -0.3;
 const SPESSORE_SICUREZZA = 2;
 const QUOTA_SICUREZZA = 12;
 
@@ -118,7 +121,10 @@ export function validateEsterno(raw: unknown, partenza: Vec3): Esterno {
       throw new Error(`Esterno: l'acqua "${nome}" esce dai limiti`);
     return { nome, rettangoli };
   });
-  return { limiti, impronta, seme, alberi, rocce, radure, sentieri, acque };
+  const esterno: Esterno = { limiti, impronta, seme, alberi, rocce, radure, sentieri, acque };
+  // il grande fiume a sud nasce dai confini: la sua acqua bassa buca il suolo come le altre acque
+  esterno.acque.push({ nome: 'fiume', rettangoli: rettangoliFiume(esterno) });
+  return esterno;
 }
 
 /** Rettangoli che coprono `limiti` tranne i `buchi`, senza sovrapporsi (strisce verticali). */
@@ -149,9 +155,17 @@ export function rettangoliSuolo(limiti: Rettangolo, buchi: readonly Rettangolo[]
   return out;
 }
 
-/** Lastre del suolo (spesse 1 m, cima a quota 0), id da 9100. */
+/** Rettangoli senza suolo: la palestra e le acque basse (che hanno il loro letto). */
+export function buchiSuolo(e: Esterno): Rettangolo[] {
+  return [...e.impronta, ...e.acque.flatMap((a) => a.rettangoli)];
+}
+
+/**
+ * Lastre del suolo (spesse 1 m, cima a quota 0) con i buchi delle acque, poi un letto (cima a
+ * −0,3 m) per ogni rettangolo d'acqua. Id da 9100.
+ */
 export function solidiSuolo(e: Esterno): Solid[] {
-  return rettangoliSuolo(e.limiti, e.impronta).map((r, i) =>
+  const lastre = rettangoliSuolo(e.limiti, buchiSuolo(e)).map((r, i) =>
     box(
       ID_SUOLO + i,
       'fisso',
@@ -159,6 +173,17 @@ export function solidiSuolo(e: Esterno): Solid[] {
       { x: r.maxX, y: 0, z: r.maxZ },
     ),
   );
+  const letti = e.acque
+    .flatMap((a) => a.rettangoli)
+    .map((r, i) =>
+      box(
+        ID_SUOLO + lastre.length + i,
+        'fisso',
+        { x: r.minX, y: QUOTA_LETTO - SPESSORE_SUOLO, z: r.minZ },
+        { x: r.maxX, y: QUOTA_LETTO, z: r.maxZ },
+      ),
+    );
+  return [...lastre, ...letti];
 }
 
 /** Quattro scatole invisibili spesse 2 m appena fuori dai limiti, da y −1 a y 12, id 9001–9004. */

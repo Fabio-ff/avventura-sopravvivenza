@@ -5,6 +5,13 @@ import { distanzaSentiero, mezzoLato } from './foresta';
 import { box, type Solid } from './solids';
 import { BASE_CHIOMA, rng, type Piantina, type Rettangolo, type TipoPianta } from './vegetazione';
 
+/** Un ciuffo di canne (solo aspetto): dove sta e quanto è alto. */
+export interface Canneto {
+  x: number;
+  z: number;
+  altezza: number;
+}
+
 export interface Confini {
   /** Parete, massi, tronchi caduti, massi del fiume: id da 20000. */
   solidi: Solid[];
@@ -15,6 +22,8 @@ export interface Confini {
   occupato: Rettangolo[];
   /** Id delle scatole di `solidi` che sono tronchi caduti (si disegnano in legno). */
   legni: ReadonlySet<number>;
+  /** Canneti solo visivi lungo la riva e davanti ai massi del fiume. */
+  canneti: Canneto[];
 }
 
 export interface Tratto {
@@ -126,6 +135,12 @@ export function profiloFiume(e: Esterno): TrattoFiume[] {
   return conAcqua(e, profiliConfini(e).sud);
 }
 
+/** Acqua bassa del fiume: un rettangolo per tratto, dalla riva al limite sud. */
+export function rettangoliFiume(e: Esterno): Rettangolo[] {
+  const q = quadro('sud', e.limiti);
+  return profiliConfini(e).sud.map((t) => q.rett(t.da, t.a, 0, t.rientro));
+}
+
 /** Tratto del profilo che contiene la coordinata `u` (lungo il lato). */
 function trattoIn<T extends Tratto>(tratti: readonly T[], u: number): T {
   return (
@@ -209,6 +224,7 @@ interface Ctx {
   visive: Piantina[];
   occupato: Rettangolo[];
   legni: Set<number>;
+  canneti: Canneto[];
   prossimoId: number;
 }
 
@@ -501,6 +517,76 @@ function giungla(ctx: Ctx): void {
   });
 }
 
+/** Larghezza (m) del piano d'acqua oltre il limite sud: la riva opposta sta più in là. */
+export const LARGHEZZA_FIUME_OLTRE = 50;
+/** Altezza minima dei massi del fiume sopra il letto. */
+const MASSI_SOPRA_LETTO = 3.5;
+
+/**
+ * Grande fiume a sud: riva lungo il profilo, 4–6 m di acqua bassa, poi una fila senza varchi di
+ * massi (una massa dietro e blocchi irregolari davanti), canneti solo visivi, e oltre il limite
+ * il piano d'acqua con la riva opposta coperta di giungla solo visiva.
+ */
+function fiume(ctx: Ctx): void {
+  const { e, l } = ctx;
+  const q = quadro('sud', l);
+  const rand = rng(e.seme + 44);
+  const sopra = FONDO_ACQUA + MASSI_SOPRA_LETTO;
+  for (const t of ctx.fiume) {
+    const r = t.rientro;
+    const fila = r - t.acqua; // d del bordo davanti della fila di massi
+    // la massa dietro sporge di 0,6 m nei tratti vicini: nessuna fessura tra un tratto e l'altro
+    scatola(
+      ctx,
+      q.rett(Math.max(0, t.da - 0.6), Math.min(q.lunghezza, t.a + 0.6), 0, fila - 1.4),
+      FONDO,
+      sopra + 0.1 + rand() * 0.5,
+    );
+    // blocchi davanti, a catena con 0,5 m di sovrapposizione
+    for (let u = t.da; u < t.a - 0.5;) {
+      let u1 = u + 3 + rand() * 3;
+      if (t.a - u1 < 2.5) u1 = t.a;
+      const davanti = fila - rand();
+      const prof = 2.2 + rand();
+      scatola(
+        ctx,
+        q.rett(u, u1, Math.max(0, davanti - prof), davanti),
+        FONDO,
+        sopra + 0.1 + rand() * 2,
+      );
+      u = u1 - 0.5;
+    }
+    ctx.occupato.push(q.rett(t.da, t.a, 0, r + 1.5));
+
+    // canneti davanti ai massi e, più rari, sulla riva (mai sul sentiero che vi arriva)
+    for (let u = t.da + 0.5; u < t.a - 0.3; u += 1.2 + rand() * 1.5) {
+      const p = q.punto(u, fila + rand() * 1.2);
+      ctx.canneti.push({ x: p.x, z: p.z, altezza: 1.4 + rand() });
+    }
+    for (let u = t.da + 1; u < t.a - 0.5; u += 4 + rand() * 4) {
+      const p = q.punto(u, r - 0.3 - rand() * 0.6);
+      if (lontanoDaiPercorsi(e, p.x, p.z, 2.5))
+        ctx.canneti.push({ x: p.x, z: p.z, altezza: 1.2 + rand() });
+    }
+  }
+
+  // riva opposta: giungla solo visiva oltre il piano d'acqua
+  const x0 = l.minX - ORIZZONTE_GIUNGLA;
+  const larga = l.maxX + ORIZZONTE_GIUNGLA - x0;
+  const quante = Math.round((larga * 25) / 30);
+  for (let k = 0; k < quante; k++) {
+    const [tipo, variante] = formaCasuale(rand);
+    ctx.visive.push({
+      tipo,
+      variante,
+      x: x0 + rand() * larga,
+      z: l.maxZ + LARGHEZZA_FIUME_OLTRE + 5 + rand() * 25,
+      altezza: 8 + rand() * 6,
+      rotazione: rand() * Math.PI * 2,
+    });
+  }
+}
+
 /** Genera i confini del mondo dal suo seme. */
 export function generaConfini(e: Esterno): Confini {
   const profili = profiliConfini(e);
@@ -514,16 +600,19 @@ export function generaConfini(e: Esterno): Confini {
     visive: [],
     occupato: [],
     legni: new Set(),
+    canneti: [],
     prossimoId: ID_CONFINI,
   };
   parete(ctx, 'nord');
   parete(ctx, 'est');
   giungla(ctx);
+  fiume(ctx);
   return {
     solidi: ctx.solidi,
     piante: ctx.piante,
     visive: ctx.visive,
     occupato: ctx.occupato,
     legni: ctx.legni,
+    canneti: ctx.canneti,
   };
 }

@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import levelJson from '../src/missions/palestra/level.json';
-import { validateLevel } from '../src/world/build-level';
+import { buildLevel, validateLevel } from '../src/world/build-level';
+import { solidiSuolo } from '../src/world/esterno';
+import { createPlayer, stepPlayer } from '../src/player/controller';
+import { profileFor } from '../src/player/profiles';
 import { generaConfini, profiliConfini, profiloFiume, profiloRientro } from '../src/world/confini';
 import { solidiForesta } from '../src/world/foresta';
 import { celleSenzaRitorno } from '../src/world/raggiungibile';
 import { rettangoliSuolo } from '../src/world/esterno';
-import { box, type Solid } from '../src/world/solids';
+import { box, groundBelow, type Solid } from '../src/world/solids';
 import type { Rettangolo } from '../src/world/vegetazione';
 
 describe('celleSenzaRitorno su mondi minuscoli', () => {
@@ -119,7 +122,7 @@ describe('parete di roccia (nord ed est)', () => {
     for (const lato of ['nord', 'est'] as const) {
       for (const t of profili[lato]) {
         // negli angoli la parete si sovrappone all'altra o alla giungla (fino a 25 m dal limite)
-        if (lato === 'nord' ? t.a > 400 - 26 || t.da < 26 : t.da < 26) continue;
+        if (lato === 'nord' ? t.a > 400 - 26 || t.da < 26 : t.da < 26 || t.a > 440 - 26) continue;
         const q = scalini(lato, (t.da + t.a) / 2, t.rientro);
         // 0,8 e 1,6 sempre; 2,4 in un tratto su tre; poi la parete
         expect(q.length, `${lato} ${t.da}`).toBeGreaterThanOrEqual(3);
@@ -206,5 +209,91 @@ describe('giungla impenetrabile (ovest)', () => {
       expect(s.max.z).toBeLessThanOrEqual(L.maxZ + 1e-6);
     }
     expect(new Set(tutte.map((s) => s.id)).size).toBe(tutte.length);
+  });
+});
+
+describe('grande fiume (sud)', () => {
+  const fiume = profiloFiume(esterno);
+  const bed = -0.3;
+
+  it('la riva sta sul profilo e l’acqua bassa è larga 4–6 m, nel buco del suolo', () => {
+    const acque = esterno.acque.find((a) => a.nome === 'fiume')!;
+    expect(acque.rettangoli).toHaveLength(fiume.length);
+    fiume.forEach((t, i) => {
+      const r = acque.rettangoli[i]!;
+      expect(r.minX).toBeCloseTo(L.minX + t.da, 6);
+      expect(r.maxX).toBeCloseTo(L.minX + t.a, 6);
+      expect(r.minZ).toBeCloseTo(L.maxZ - t.rientro, 6);
+      expect(r.maxZ).toBe(L.maxZ);
+      expect(t.acqua).toBeGreaterThanOrEqual(4);
+      expect(t.acqua).toBeLessThanOrEqual(6);
+    });
+  });
+
+  it('il sentiero che arriva a (0, 135) finisce sulla riva', () => {
+    const t = fiume.find((f) => 0 - L.minX >= f.da && 0 - L.minX <= f.a)!;
+    expect(L.maxZ - t.rientro).toBeCloseTo(135, 6);
+  });
+
+  it('il suolo ha il buco e il letto a −0,3 m, e tutto il resto a quota 0', () => {
+    const suolo = solidiSuolo(esterno);
+    expect(groundBelow(suolo, 0, 120, 0.5)).toBe(0);
+    expect(groundBelow(suolo, 0, 135.5, 0.5)).toBe(bed);
+    expect(groundBelow(suolo, 0, 159.5, 0.5)).toBe(bed);
+    expect(new Set(suolo.map((s) => s.id)).size).toBe(suolo.length);
+    for (const s of suolo) expect(s.id).toBeLessThan(20000);
+  });
+
+  it('i massi del fiume non hanno varchi e superano di 3,5 m il letto', () => {
+    // (la parete a est arriva fino al fiume: qui contano solo i massi, più bassi di 8 m)
+    const alti = confini.solidi.filter(
+      (s) => s.max.y >= bed + 3.5 && s.max.y < 8 && s.min.z >= L.maxZ - 30,
+    );
+    for (let x = L.minX + 0.25; x < L.maxX; x += 0.5) {
+      const t = fiume.find((f) => x - L.minX >= f.da && x - L.minX <= f.a)!;
+      const fila = L.maxZ - t.rientro + t.acqua;
+      // l'unione degli intervalli in z deve coprire da 1 m dopo l'inizio della fila fino al limite
+      const intervalli = alti
+        .filter((s) => x >= s.min.x && x <= s.max.x)
+        .map((s) => [s.min.z, s.max.z] as const)
+        .sort((a, b) => a[0] - b[0]);
+      let coperto = fila + 1;
+      for (const [a, b] of intervalli) if (a <= coperto + 1e-6) coperto = Math.max(coperto, b);
+      expect(coperto, `x=${x}`).toBeGreaterThanOrEqual(L.maxZ - 1e-6);
+      // e la fila comincia dove dice il profilo: davanti c'è solo acqua bassa
+      // (a meno di 0,7 m dal bordo del tratto la massa del vicino sporge di 0,6 m)
+      if (x - L.minX > t.da + 0.7 && x - L.minX < t.a - 0.7)
+        expect(
+          intervalli.filter(([a]) => a < fila - 1e-6),
+          `x=${x}`,
+        ).toEqual([]);
+    }
+  });
+
+  it('il golem entra ed esce dall’acqua bassa camminando', () => {
+    const solids = buildLevel(validateLevel(levelJson)).solids;
+    const profile = profileFor('golem');
+    const t = fiume.find((f) => 0 - L.minX >= f.da && 0 - L.minX <= f.a)!;
+    const banca = L.maxZ - t.rientro;
+    const state = createPlayer({ x: 0, y: 0, z: banca - 8 });
+    const verso = (z: number): void => {
+      for (let n = 0; n < 60 * 20 && Math.abs(state.position.z - z) > 0.3; n++) {
+        const dz = z - state.position.z;
+        stepPlayer(
+          state,
+          { moveX: 0, moveY: -Math.sign(dz), walk: false, jump: false, crouch: false },
+          0,
+          profile,
+          solids,
+          1 / 60,
+        );
+      }
+    };
+    verso(banca + t.acqua - 1);
+    expect(state.position.y).toBeCloseTo(bed, 3);
+    expect(state.grounded).toBe(true);
+    verso(banca - 8);
+    expect(state.position.y).toBeCloseTo(0, 3);
+    expect(state.position.z).toBeLessThan(banca - 7);
   });
 });
