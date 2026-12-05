@@ -3,7 +3,7 @@
 // per zolla; le collisioni restano le scatole di `confini.ts`. Nessuna allocazione per frame.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import type { Canneto, Confini } from './confini';
+import type { Canneto, Confini, TipoScatola } from './confini';
 import { centroZolla, zollaDi } from './foresta';
 import { zollaInVista } from './piante-mesh';
 import type { Solid } from './solids';
@@ -15,7 +15,11 @@ const SPORGENZA_PARETE = 0.3;
 const GRIGIO = [0.46, 0.45, 0.43] as const;
 const BRUNO = [0.42, 0.33, 0.24] as const;
 const MUSCHIO = [0.36, 0.5, 0.24] as const;
+const ERBA = [0.36, 0.78, 0.22] as const;
 const COLORE_TRONCO = [0.45, 0.3, 0.17] as const;
+
+/** Forme di roccia: quelle dei confini, e `blocco` / `collina` per i luoghi (cima piatta, lati rientranti). */
+export type TipoDisegno = TipoScatola | 'blocco' | 'collina';
 
 export interface ConfiniMesh {
   group: THREE.Group;
@@ -83,17 +87,21 @@ const segmenti = (misura: number, passo: number, max: number): number =>
  */
 function roccia(
   s: Solid,
-  tipo: 'parete' | 'massa' | 'masso',
+  tipo: TipoDisegno,
   centro: { x: number; y: number; z: number },
   size: { x: number; y: number; z: number },
+  vicini: readonly Solid[] = [],
 ): THREE.BufferGeometry {
   const seme = s.id;
+  // `blocco` e `collina`: roccia dei luoghi. La cima resta piatta alla quota della scatola, i lati
+  // rientrano (facce irregolari, al massimo 0,2 m); dove la scatola ne tocca un'altra non si muove nulla
+  const luogo = tipo === 'blocco' || tipo === 'collina';
   const margine = tipo === 'parete' ? MARGINE_PARETE : 0;
   const hx = size.x / 2 + margine;
   const hy = size.y / 2 + margine / 2;
   const hz = size.z / 2 + margine;
-  const passo = tipo === 'masso' ? 1.4 : 2;
-  const max = tipo === 'masso' ? 6 : 12;
+  const passo = luogo ? 0.9 : tipo === 'masso' ? 1.4 : 2;
+  const max = luogo ? 8 : tipo === 'masso' ? 6 : 12;
   const g = new THREE.BoxGeometry(
     2 * hx,
     2 * hy,
@@ -103,10 +111,33 @@ function roccia(
     segmenti(2 * hz, passo, max),
   );
   const minH = Math.min(hx, hy, hz);
-  const raggio =
-    tipo === 'masso' ? 0.85 * minH : tipo === 'massa' ? 0.3 * minH : Math.min(0.3, minH);
-  const sporge = tipo === 'parete' ? SPORGENZA_PARETE : tipo === 'masso' ? 0.12 : 0.3;
-  const alto = size.y > 3 && tipo === 'parete' ? 1.6 : tipo === 'parete' ? 0.1 : 0.25;
+  const raggio = luogo
+    ? Math.min(0.15, 0.3 * minH)
+    : tipo === 'masso'
+      ? 0.85 * minH
+      : tipo === 'massa'
+        ? 0.3 * minH
+        : Math.min(0.3, minH);
+  const sporge = luogo
+    ? -0.2
+    : tipo === 'parete'
+      ? SPORGENZA_PARETE
+      : tipo === 'masso'
+        ? 0.12
+        : 0.3;
+  const alto = luogo ? 0 : size.y > 3 && tipo === 'parete' ? 1.6 : tipo === 'parete' ? 0.1 : 0.25;
+  const EPS_CONTATTO = 1e-3;
+  /** Il punto sta su una scatola vicina (la tocca): resta dov'è, così non si aprono fessure. */
+  const tocca = (x: number, y: number, z: number): boolean =>
+    vicini.some(
+      (v) =>
+        x >= v.min.x - EPS_CONTATTO &&
+        x <= v.max.x + EPS_CONTATTO &&
+        y >= v.min.y - EPS_CONTATTO &&
+        y <= v.max.y + EPS_CONTATTO &&
+        z >= v.min.z - EPS_CONTATTO &&
+        z <= v.max.z + EPS_CONTATTO,
+    );
   const base = mescola(GRIGIO, BRUNO, caso(0, 0, 0, seme));
   const pos = g.attributes.position as THREE.BufferAttribute;
   const n = pos.count;
@@ -115,6 +146,16 @@ function roccia(
     const px = pos.getX(i);
     const py = pos.getY(i);
     const pz = pos.getZ(i);
+    const sopra = py > hy - 1e-4;
+    if (luogo && tocca(px + centro.x, py + centro.y, pz + centro.z)) {
+      pos.setXYZ(i, px + centro.x, py + centro.y, pz + centro.z);
+      const t = (py + hy) / (2 * hy);
+      const v = 0.86 + 0.14 * t + (caso(px, py, pz, seme + 11) - 0.5) * 0.14;
+      let c: [number, number, number] = [base[0] * v, base[1] * v, base[2] * v];
+      if (tipo === 'collina' && sopra) c = mescola(c, ERBA, 1);
+      colori.set(c, i * 3);
+      continue;
+    }
     // arrotonda gli spigoli: il punto resta dentro la scatola
     const ix = Math.max(-(hx - raggio), Math.min(hx - raggio, px));
     const iy = Math.max(-(hy - raggio), Math.min(hy - raggio, py));
@@ -144,14 +185,21 @@ function roccia(
       y += dy * spinta;
       z += dz * spinta;
     }
-    const sopra = py > hy - 1e-4;
+    if (luogo && sopra) {
+      // cima piatta: nessuno spostamento in altezza
+      y = py;
+    }
     if (sopra) y += alto * caso(px, 7, pz, seme + 3);
     pos.setXYZ(i, x + centro.x, y + centro.y, z + centro.z);
     // colore: più scuro in basso, venature casuali, muschio in cima
     const t = (py + hy) / (2 * hy);
     const v = 0.86 + 0.14 * t + (caso(px, py, pz, seme + 11) - 0.5) * 0.14;
     let c: [number, number, number] = [base[0] * v, base[1] * v, base[2] * v];
-    if (sopra || t > 0.85) c = mescola(c, MUSCHIO, 0.25 + 0.4 * caso(px, 3, pz, seme + 5));
+    if (tipo === 'collina') {
+      // un colle: la cima è erba, la fascia sotto il bordo mezza erba
+      if (sopra) c = mescola(c, ERBA, 1);
+      else if (hy - py < 0.15) c = mescola(c, ERBA, 0.45 + 0.3 * caso(px, 3, pz, seme + 5));
+    } else if (sopra || t > 0.85) c = mescola(c, MUSCHIO, 0.25 + 0.4 * caso(px, 3, pz, seme + 5));
     colori.set(c, i * 3);
   }
   g.setAttribute('color', new THREE.BufferAttribute(colori, 3));
@@ -224,7 +272,7 @@ function tronco(
 
 /** Pareti, massi e tronchi caduti: roccia irregolare, unita in una mesh per zolla. */
 function scatole(
-  confini: Confini,
+  confini: Pick<Confini, 'solidi'> & { tipi: ReadonlyMap<number, TipoDisegno> },
   materiale: THREE.Material,
   out: Zolla[],
   group: THREE.Group,
@@ -238,7 +286,22 @@ function scatole(
       z: (s.min.z + s.max.z) / 2,
     };
     const tipo = confini.tipi.get(s.id) ?? 'parete';
-    const parti = tipo === 'legno' ? [tronco(s, centro, size)] : [roccia(s, tipo, centro, size)];
+    const vicini =
+      tipo === 'blocco' || tipo === 'collina'
+        ? confini.solidi.filter(
+            (v) =>
+              v !== s &&
+              confini.tipi.get(v.id) !== undefined &&
+              v.min.x <= s.max.x + 0.01 &&
+              v.max.x >= s.min.x - 0.01 &&
+              v.min.y <= s.max.y + 0.01 &&
+              v.max.y >= s.min.y - 0.01 &&
+              v.min.z <= s.max.z + 0.01 &&
+              v.max.z >= s.min.z - 0.01,
+          )
+        : [];
+    const parti =
+      tipo === 'legno' ? [tronco(s, centro, size)] : [roccia(s, tipo, centro, size, vicini)];
     if (tipo === 'parete' && size.y >= 6) parti.push(...punte(s, centro, size, s.max.y));
     const chiave = zollaDi(centro.x, centro.z);
     const lista = perZolla.get(chiave);
@@ -325,6 +388,36 @@ export function creaConfiniMesh(confini: Confini): ConfiniMesh {
     group,
   );
   canneti(confini.canneti, new THREE.MeshLambertMaterial({ vertexColors: true }), zolle, group);
+  return {
+    group,
+    update(camera) {
+      for (let i = 0; i < zolle.length; i++) {
+        const z = zolle[i]!;
+        z.mesh.visible = zollaInVista(z.cx, z.cz, camera);
+      }
+    },
+  };
+}
+
+/** Una scatola dei luoghi da disegnare come roccia (`roccia`: grigia; `collina`: cima d'erba). */
+export interface LuogoRoccia {
+  solid: Solid;
+  forma: 'roccia' | 'collina';
+}
+
+/** Disegna le scatole dei luoghi come roccia a facce piatte: la collisione resta la scatola. */
+export function creaLuoghiMesh(luoghi: readonly LuogoRoccia[]): ConfiniMesh {
+  const group = new THREE.Group();
+  const zolle: Zolla[] = [];
+  const tipi = new Map<number, TipoDisegno>(
+    luoghi.map((l) => [l.solid.id, l.forma === 'collina' ? 'collina' : 'blocco']),
+  );
+  scatole(
+    { solidi: luoghi.map((l) => l.solid), tipi },
+    new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
+    zolle,
+    group,
+  );
   return {
     group,
     update(camera) {

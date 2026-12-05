@@ -252,7 +252,12 @@ describe('uscita dai cancelli e limiti del mondo', () => {
   it('nessun vuoto nel suolo', () => {
     const solids = tutte();
     const { limiti, impronta, acque } = esterno;
-    // nelle acque basse il letto sta a -0,3 m (ci si entra camminando), altrove il suolo è a quota 0
+    // Nessun vuoto: sotto ogni punto fuori dalla palestra c'è del suolo. Si guarda dall'alto di 0,5 m:
+    // piattaforme e scalini bassi (platea, primo scalino) contano come suolo, mentre ciò che è più alto
+    // (gradoni, massi) lo si ignora e sotto c'è comunque il suolo vero. Sulla terraferma la quota è almeno 0
+    // (una platea o uno scalino sopra il suolo va bene, un buco no); dentro un'acqua bassa è almeno -0,3
+    // (il letto, oppure una pietra sul letto); sul bordo di un'acqua vale sia la riva sia il letto.
+    // In nessun punto si scende sotto -0,3 m.
     const bagnati = acque.flatMap((a) => a.rettangoli);
     for (let x = limiti.minX; x <= limiti.maxX; x += 2) {
       for (let z = limiti.minZ; z <= limiti.maxZ; z += 2) {
@@ -262,9 +267,9 @@ describe('uscita dai cancelli e limiti del mondo', () => {
         const sulBordo =
           !dentro && bagnati.some((r) => x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.maxZ);
         const quota = groundBelow(solids, x, z, 0.5);
-        // sul bordo di un'acqua vale sia la riva sia il letto
-        if (sulBordo) expect([0, -0.3], `x=${x} z=${z}`).toContain(quota);
-        else expect(quota, `x=${x} z=${z}`).toBe(dentro ? -0.3 : 0);
+        expect(quota, `x=${x} z=${z}`).not.toBeNull();
+        expect(quota!, `x=${x} z=${z}`).toBeGreaterThanOrEqual(-0.3);
+        if (!dentro && !sulBordo) expect(quota!, `x=${x} z=${z}`).toBeGreaterThanOrEqual(0);
       }
     }
   });

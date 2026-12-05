@@ -6,10 +6,11 @@ import {
   confiniDelLivello,
   improntaPalestra,
   pianteDelLivello,
+  toSolids,
   type LevelData,
 } from './build-level';
 import { LARGHEZZA_FIUME_OLTRE } from './confini';
-import { creaConfiniMesh } from './confini-mesh';
+import { creaConfiniMesh, creaLuoghiMesh } from './confini-mesh';
 import { buchiSuolo, QUOTA_LETTO, rettangoliSuolo, type Punto } from './esterno';
 import { loadEnvTexture, tinta } from './materiali';
 import { TILE } from './uv-mondo';
@@ -193,8 +194,50 @@ function terrenoEsterno(l: Rettangolo, margine: number): THREE.Mesh {
   );
 }
 
-/** Strisce piatte lungo i sentieri: un rettangolo per tratto e un disco a ogni punto intermedio. */
-function sentieri(lista: readonly (readonly Punto[])[]): THREE.Mesh {
+/** Parti (parametro 0..1) del segmento a-b che non stanno dentro nessuna delle `acque`. */
+export function trattiAsciutti(
+  a: Punto,
+  b: Punto,
+  acque: readonly Rettangolo[],
+): [number, number][] {
+  const dentro: [number, number][] = [];
+  for (const r of acque) {
+    let t0 = 0;
+    let t1 = 1;
+    for (const [p, d, lo, hi] of [
+      [a.x, b.x - a.x, r.minX, r.maxX],
+      [a.z, b.z - a.z, r.minZ, r.maxZ],
+    ] as const) {
+      if (Math.abs(d) < 1e-9) {
+        if (p < lo || p > hi) t1 = -1;
+      } else {
+        const u = (lo - p) / d;
+        const v = (hi - p) / d;
+        t0 = Math.max(t0, Math.min(u, v));
+        t1 = Math.min(t1, Math.max(u, v));
+      }
+    }
+    if (t0 < t1) dentro.push([t0, t1]);
+  }
+  dentro.sort((x, y) => x[0] - y[0]);
+  const out: [number, number][] = [];
+  let t = 0;
+  for (const [t0, t1] of dentro) {
+    if (t0 > t) out.push([t, t0]);
+    t = Math.max(t, t1);
+  }
+  if (t < 1) out.push([t, 1]);
+  return out;
+}
+
+/**
+ * Strisce piatte lungo i sentieri: un rettangolo per tratto e un disco a ogni punto intermedio.
+ * Dove il sentiero passa nell'acqua bassa non si disegna (la striscia galleggerebbe sull'acqua).
+ */
+function sentieri(
+  lista: readonly (readonly Punto[])[],
+  acque: readonly Rettangolo[] = [],
+): THREE.Mesh {
   const meta = LARGHEZZA_SENTIERO / 2;
   const SEGMENTI_DISCO = 12;
   const pos: number[] = [];
@@ -216,16 +259,22 @@ function sentieri(lista: readonly (readonly Punto[])[]): THREE.Mesh {
   };
   for (const s of lista) {
     for (let i = 0; i + 1 < s.length; i++) {
-      const a = s[i]!;
-      const b = s[i + 1]!;
-      const len = Math.hypot(b.x - a.x, b.z - a.z) || 1;
-      const nx = (-(b.z - a.z) / len) * meta;
-      const nz = ((b.x - a.x) / len) * meta;
-      orienta(a.x + nx, a.z + nz, a.x - nx, a.z - nz, b.x - nx, b.z - nz);
-      orienta(a.x + nx, a.z + nz, b.x - nx, b.z - nz, b.x + nx, b.z + nz);
+      const a0 = s[i]!;
+      const b0 = s[i + 1]!;
+      const len = Math.hypot(b0.x - a0.x, b0.z - a0.z) || 1;
+      const nx = (-(b0.z - a0.z) / len) * meta;
+      const nz = ((b0.x - a0.x) / len) * meta;
+      for (const [t0, t1] of trattiAsciutti(a0, b0, acque)) {
+        const a = { x: a0.x + (b0.x - a0.x) * t0, z: a0.z + (b0.z - a0.z) * t0 };
+        const b = { x: a0.x + (b0.x - a0.x) * t1, z: a0.z + (b0.z - a0.z) * t1 };
+        orienta(a.x + nx, a.z + nz, a.x - nx, a.z - nz, b.x - nx, b.z - nz);
+        orienta(a.x + nx, a.z + nz, b.x - nx, b.z - nz, b.x + nx, b.z + nz);
+      }
     }
     for (let i = 1; i + 1 < s.length; i++) {
       const c = s[i]!;
+      if (acque.some((r) => c.x >= r.minX && c.x <= r.maxX && c.z >= r.minZ && c.z <= r.maxZ))
+        continue;
       for (let k = 0; k < SEGMENTI_DISCO; k++) {
         const t0 = (k / SEGMENTI_DISCO) * Math.PI * 2;
         const t1 = ((k + 1) / SEGMENTI_DISCO) * Math.PI * 2;
@@ -333,6 +382,7 @@ export function createAmbiente(level: LevelData): Ambiente {
   /** Acqua del grande fiume (solo con `esterno`): piano animato e il suo materiale. */
   let fiume: { onde: THREE.CanvasTexture; materiale: THREE.MeshLambertMaterial } | null = null;
   let confini: ReturnType<typeof creaConfiniMesh> | null = null;
+  let luoghi: ReturnType<typeof creaLuoghiMesh> | null = null;
   if (esterno) {
     const prato = suolo(rettangoliSuolo(esterno.limiti, buchiSuolo(esterno)));
     group.add(prato);
@@ -344,7 +394,13 @@ export function createAmbiente(level: LevelData): Ambiente {
       m.needsUpdate = true;
     });
     group.add(terrenoEsterno(esterno.limiti, MARGINE_PIANO));
-    if (esterno.sentieri.length > 0) group.add(sentieri(esterno.sentieri));
+    if (esterno.sentieri.length > 0)
+      group.add(
+        sentieri(
+          esterno.sentieri,
+          esterno.acque.flatMap((a) => a.rettangoli),
+        ),
+      );
 
     // acque basse: letto a -0,3 m e un piano d'acqua. Il fiume a sud ha un grande piano che continua oltre
     // il limite fino alla riva opposta; laghetto e ruscello hanno piani piccoli con lo stesso materiale.
@@ -389,6 +445,12 @@ export function createAmbiente(level: LevelData): Ambiente {
     // pareti, massi, tronchi caduti e canneti (roccia a facce piatte, senza texture)
     confini = creaConfiniMesh(confiniDelLivello(level)!);
     group.add(confini.group);
+    // gradoni, massi e pietre dei luoghi: roccia a facce piatte sulle stesse scatole
+    const solidi = toSolids(level);
+    luoghi = creaLuoghiMesh(
+      level.scatole.flatMap((b, i) => (b.forma ? [{ solid: solidi[i]!, forma: b.forma }] : [])),
+    );
+    group.add(luoghi.group);
   } else {
     group.add(terreno(perimetro, 45));
   }
@@ -441,6 +503,7 @@ export function createAmbiente(level: LevelData): Ambiente {
     update(time, camera) {
       foresta.update(camera);
       confini?.update(camera);
+      luoghi?.update(camera);
       cielo.position.x = camera.x;
       cielo.position.z = camera.z;
       onde.offset.set(time * 0.02, time * 0.035);

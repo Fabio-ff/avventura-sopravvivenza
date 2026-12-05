@@ -601,8 +601,8 @@
         "y": 1.2,
         "z": 2.4
       },
-      "colore": "#cfc8b8",
-      "materiale": "pietra"
+      "colore": "#9d9a92",
+      "forma": "roccia"
     },
     {
       "id": 201,
@@ -618,8 +618,8 @@
         "y": 1.5,
         "z": 2.2
       },
-      "colore": "#cfc8b8",
-      "materiale": "pietra"
+      "colore": "#9d9a92",
+      "forma": "roccia"
     },
     {
       "id": 202,
@@ -635,8 +635,8 @@
         "y": 1.0,
         "z": 2.0
       },
-      "colore": "#cfc8b8",
-      "materiale": "pietra"
+      "colore": "#9d9a92",
+      "forma": "roccia"
     },
     {
       "id": 203,
@@ -652,15 +652,15 @@
         "y": 0.9,
         "z": 2.4
       },
-      "colore": "#cfc8b8",
-      "materiale": "pietra"
+      "colore": "#9d9a92",
+      "forma": "roccia"
     },
     {
       "id": 210,
       "nome": "guado: pietra 1",
       "tipo": "fisso",
       "posizione": {
-        "x": 1.0,
+        "x": 0.0,
         "y": -0.15,
         "z": 83.4
       },
@@ -669,15 +669,15 @@
         "y": 0.3,
         "z": 1.2
       },
-      "colore": "#cfc8b8",
-      "materiale": "pietra"
+      "colore": "#9d9a92",
+      "forma": "roccia"
     },
     {
       "id": 211,
       "nome": "guado: pietra 2",
       "tipo": "fisso",
       "posizione": {
-        "x": 1.0,
+        "x": 0.0,
         "y": -0.15,
         "z": 85.0
       },
@@ -686,15 +686,15 @@
         "y": 0.3,
         "z": 1.2
       },
-      "colore": "#cfc8b8",
-      "materiale": "pietra"
+      "colore": "#9d9a92",
+      "forma": "roccia"
     },
     {
       "id": 212,
       "nome": "guado: pietra 3",
       "tipo": "fisso",
       "posizione": {
-        "x": 1.0,
+        "x": 0.0,
         "y": -0.15,
         "z": 86.6
       },
@@ -703,8 +703,8 @@
         "y": 0.3,
         "z": 1.2
       },
-      "colore": "#cfc8b8",
-      "materiale": "pietra"
+      "colore": "#9d9a92",
+      "forma": "roccia"
     },
     {
       "id": 220,
@@ -720,8 +720,8 @@
         "y": 0.8,
         "z": 21.0
       },
-      "colore": "#cfc8b8",
-      "materiale": "pietra"
+      "colore": "#9d9a92",
+      "forma": "collina"
     },
     {
       "id": 221,
@@ -737,8 +737,8 @@
         "y": 0.8,
         "z": 21.0
       },
-      "colore": "#cfc8b8",
-      "materiale": "pietra"
+      "colore": "#9d9a92",
+      "forma": "collina"
     },
     {
       "id": 222,
@@ -747,15 +747,15 @@
       "posizione": {
         "x": 120.0,
         "y": 0.4,
-        "z": -65.3
+        "z": -64.8
       },
       "dimensioni": {
         "x": 3.0,
         "y": 0.8,
-        "z": 10.4
+        "z": 11.4
       },
-      "colore": "#cfc8b8",
-      "materiale": "pietra"
+      "colore": "#9d9a92",
+      "forma": "collina"
     },
     {
       "id": 223,
@@ -771,8 +771,8 @@
         "y": 1.6,
         "z": 18.0
       },
-      "colore": "#cfc8b8",
-      "materiale": "pietra"
+      "colore": "#9d9a92",
+      "forma": "collina"
     },
     {
       "id": 224,
@@ -788,8 +788,8 @@
         "y": 1.6,
         "z": 18.0
       },
-      "colore": "#cfc8b8",
-      "materiale": "pietra"
+      "colore": "#9d9a92",
+      "forma": "collina"
     },
     {
       "id": 225,
@@ -798,15 +798,15 @@
       "posizione": {
         "x": 120.0,
         "y": 0.8,
-        "z": -64.55
+        "z": -64.05
       },
       "dimensioni": {
         "x": 3.0,
         "y": 1.6,
-        "z": 8.9
+        "z": 9.9
       },
-      "colore": "#cfc8b8",
-      "materiale": "pietra"
+      "colore": "#9d9a92",
+      "forma": "collina"
     },
     {
       "id": 226,
@@ -822,8 +822,8 @@
         "y": 2.4,
         "z": 15.0
       },
-      "colore": "#cfc8b8",
-      "materiale": "pietra"
+      "colore": "#9d9a92",
+      "forma": "collina"
     },
     {
       "id": 227,
@@ -839,8 +839,8 @@
         "y": 2.4,
         "z": 15.0
       },
-      "colore": "#cfc8b8",
-      "materiale": "pietra"
+      "colore": "#9d9a92",
+      "forma": "collina"
     },
     {
       "id": 228,
@@ -849,15 +849,15 @@
       "posizione": {
         "x": 120.0,
         "y": 1.2,
-        "z": -63.8
+        "z": -63.3
       },
       "dimensioni": {
         "x": 3.0,
         "y": 2.4,
-        "z": 7.4
+        "z": 8.4
       },
-      "colore": "#cfc8b8",
-      "materiale": "pietra"
+      "colore": "#9d9a92",
+      "forma": "collina"
     },
     {
       "id": 229,
@@ -873,8 +873,8 @@
         "y": 3.2,
         "z": 12.0
       },
-      "colore": "#cfc8b8",
-      "materiale": "pietra"
+      "colore": "#9d9a92",
+      "forma": "collina"
     },
     {
       "id": 230,
@@ -890,8 +890,8 @@
         "y": 3.2,
         "z": 12.0
       },
-      "colore": "#cfc8b8",
-      "materiale": "pietra"
+      "colore": "#9d9a92",
+      "forma": "collina"
     },
     {
       "id": 231,
@@ -900,15 +900,15 @@
       "posizione": {
         "x": 120.0,
         "y": 1.6,
-        "z": -63.05
+        "z": -62.55
       },
       "dimensioni": {
         "x": 3.0,
         "y": 3.2,
-        "z": 5.9
+        "z": 6.9
       },
-      "colore": "#cfc8b8",
-      "materiale": "pietra"
+      "colore": "#9d9a92",
+      "forma": "collina"
     },
     {
       "id": 232,
@@ -924,8 +924,8 @@
         "y": 4.0,
         "z": 9.0
       },
-      "colore": "#cfc8b8",
-      "materiale": "pietra"
+      "colore": "#9d9a92",
+      "forma": "collina"
     },
     {
       "id": 233,
@@ -941,8 +941,8 @@
         "y": 4.0,
         "z": 9.0
       },
-      "colore": "#cfc8b8",
-      "materiale": "pietra"
+      "colore": "#9d9a92",
+      "forma": "collina"
     },
     {
       "id": 234,
@@ -951,15 +951,15 @@
       "posizione": {
         "x": 120.0,
         "y": 2.0,
-        "z": -62.3
+        "z": -61.8
       },
       "dimensioni": {
         "x": 3.0,
         "y": 4.0,
-        "z": 4.4
+        "z": 5.4
       },
-      "colore": "#cfc8b8",
-      "materiale": "pietra"
+      "colore": "#9d9a92",
+      "forma": "collina"
     },
     {
       "id": 235,
@@ -975,8 +975,8 @@
         "y": 4.8,
         "z": 6.0
       },
-      "colore": "#cfc8b8",
-      "materiale": "pietra"
+      "colore": "#9d9a92",
+      "forma": "collina"
     },
     {
       "id": 236,
@@ -992,8 +992,8 @@
         "y": 4.8,
         "z": 6.0
       },
-      "colore": "#cfc8b8",
-      "materiale": "pietra"
+      "colore": "#9d9a92",
+      "forma": "collina"
     },
     {
       "id": 237,
@@ -1002,15 +1002,15 @@
       "posizione": {
         "x": 120.0,
         "y": 2.4,
-        "z": -61.55
+        "z": -61.05
       },
       "dimensioni": {
         "x": 3.0,
         "y": 4.8,
-        "z": 2.9
+        "z": 3.9
       },
-      "colore": "#cfc8b8",
-      "materiale": "pietra"
+      "colore": "#9d9a92",
+      "forma": "collina"
     },
     {
       "id": 238,
@@ -1019,7 +1019,7 @@
       "posizione": {
         "x": 120.0,
         "y": 0.15,
-        "z": -50.8
+        "z": -49.8
       },
       "dimensioni": {
         "x": 3.0,
@@ -1036,7 +1036,7 @@
       "posizione": {
         "x": 120.0,
         "y": 0.3,
-        "z": -51.4
+        "z": -50.4
       },
       "dimensioni": {
         "x": 3.0,
@@ -1053,7 +1053,7 @@
       "posizione": {
         "x": 120.0,
         "y": 0.45,
-        "z": -52.0
+        "z": -51.0
       },
       "dimensioni": {
         "x": 3.0,
@@ -1070,7 +1070,7 @@
       "posizione": {
         "x": 120.0,
         "y": 0.6,
-        "z": -52.6
+        "z": -51.6
       },
       "dimensioni": {
         "x": 3.0,
@@ -1087,7 +1087,7 @@
       "posizione": {
         "x": 120.0,
         "y": 0.75,
-        "z": -53.2
+        "z": -52.2
       },
       "dimensioni": {
         "x": 3.0,
@@ -1104,7 +1104,7 @@
       "posizione": {
         "x": 120.0,
         "y": 0.9,
-        "z": -53.8
+        "z": -52.8
       },
       "dimensioni": {
         "x": 3.0,
@@ -1121,7 +1121,7 @@
       "posizione": {
         "x": 120.0,
         "y": 1.05,
-        "z": -54.4
+        "z": -53.4
       },
       "dimensioni": {
         "x": 3.0,
@@ -1138,7 +1138,7 @@
       "posizione": {
         "x": 120.0,
         "y": 1.2,
-        "z": -55.0
+        "z": -54.0
       },
       "dimensioni": {
         "x": 3.0,
@@ -1155,7 +1155,7 @@
       "posizione": {
         "x": 120.0,
         "y": 1.35,
-        "z": -55.6
+        "z": -54.6
       },
       "dimensioni": {
         "x": 3.0,
@@ -1172,7 +1172,7 @@
       "posizione": {
         "x": 120.0,
         "y": 1.5,
-        "z": -56.2
+        "z": -55.2
       },
       "dimensioni": {
         "x": 3.0,
@@ -1189,7 +1189,7 @@
       "posizione": {
         "x": 120.0,
         "y": 1.65,
-        "z": -56.8
+        "z": -55.8
       },
       "dimensioni": {
         "x": 3.0,
@@ -1206,7 +1206,7 @@
       "posizione": {
         "x": 120.0,
         "y": 1.8,
-        "z": -57.4
+        "z": -56.4
       },
       "dimensioni": {
         "x": 3.0,
@@ -1223,7 +1223,7 @@
       "posizione": {
         "x": 120.0,
         "y": 1.95,
-        "z": -58.0
+        "z": -57.0
       },
       "dimensioni": {
         "x": 3.0,
@@ -1240,7 +1240,7 @@
       "posizione": {
         "x": 120.0,
         "y": 2.1,
-        "z": -58.6
+        "z": -57.6
       },
       "dimensioni": {
         "x": 3.0,
@@ -1257,7 +1257,7 @@
       "posizione": {
         "x": 120.0,
         "y": 2.25,
-        "z": -59.2
+        "z": -58.2
       },
       "dimensioni": {
         "x": 3.0,
@@ -1274,12 +1274,29 @@
       "posizione": {
         "x": 120.0,
         "y": 2.4,
-        "z": -59.8
+        "z": -58.8
       },
       "dimensioni": {
         "x": 3.0,
         "y": 4.8,
         "z": 0.6
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 299,
+      "nome": "rovine: platea",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 0.0,
+        "y": 0.05,
+        "z": -200.0
+      },
+      "dimensioni": {
+        "x": 20.0,
+        "y": 0.1,
+        "z": 20.0
       },
       "colore": "#cfc8b8",
       "materiale": "pietra"
@@ -1391,7 +1408,7 @@
       "nome": "rovine: muretto 1",
       "tipo": "fisso",
       "posizione": {
-        "x": -2.6,
+        "x": -2.7,
         "y": 0.15,
         "z": -207.0
       },
@@ -1408,7 +1425,7 @@
       "nome": "rovine: muretto 2",
       "tipo": "fisso",
       "posizione": {
-        "x": 2.6,
+        "x": 2.7,
         "y": 0.25,
         "z": -207.0
       },
@@ -1553,8 +1570,8 @@
         "y": 0.8,
         "z": 2.4
       },
-      "colore": "#cfc8b8",
-      "materiale": "pietra"
+      "colore": "#9d9a92",
+      "forma": "roccia"
     },
     {
       "id": 401,
@@ -1570,8 +1587,8 @@
         "y": 1.6,
         "z": 2.4
       },
-      "colore": "#cfc8b8",
-      "materiale": "pietra"
+      "colore": "#9d9a92",
+      "forma": "roccia"
     },
     {
       "id": 402,
@@ -1587,8 +1604,8 @@
         "y": 2.4,
         "z": 2.4
       },
-      "colore": "#cfc8b8",
-      "materiale": "pietra"
+      "colore": "#9d9a92",
+      "forma": "roccia"
     },
     {
       "id": 403,
@@ -1604,8 +1621,8 @@
         "y": 3.0,
         "z": 2.4
       },
-      "colore": "#cfc8b8",
-      "materiale": "pietra"
+      "colore": "#9d9a92",
+      "forma": "roccia"
     },
     {
       "id": 404,
@@ -1621,8 +1638,8 @@
         "y": 1.7,
         "z": 1.8
       },
-      "colore": "#cfc8b8",
-      "materiale": "pietra"
+      "colore": "#9d9a92",
+      "forma": "roccia"
     },
     {
       "id": 405,
@@ -1638,8 +1655,8 @@
         "y": 2.0,
         "z": 2.0
       },
-      "colore": "#cfc8b8",
-      "materiale": "pietra"
+      "colore": "#9d9a92",
+      "forma": "roccia"
     },
     {
       "id": 406,
@@ -1655,8 +1672,8 @@
         "y": 1.4,
         "z": 1.5
       },
-      "colore": "#cfc8b8",
-      "materiale": "pietra"
+      "colore": "#9d9a92",
+      "forma": "roccia"
     },
     {
       "id": 407,
@@ -1672,8 +1689,8 @@
         "y": 2.0,
         "z": 1.5
       },
-      "colore": "#cfc8b8",
-      "materiale": "pietra"
+      "colore": "#9d9a92",
+      "forma": "roccia"
     },
     {
       "id": 408,
@@ -1689,8 +1706,8 @@
         "y": 2.0,
         "z": 2.0
       },
-      "colore": "#cfc8b8",
-      "materiale": "pietra"
+      "colore": "#9d9a92",
+      "forma": "roccia"
     },
     {
       "id": 409,
@@ -1706,8 +1723,8 @@
         "y": 2.0,
         "z": 3.0
       },
-      "colore": "#cfc8b8",
-      "materiale": "pietra"
+      "colore": "#9d9a92",
+      "forma": "roccia"
     },
     {
       "id": 410,
@@ -1723,8 +1740,8 @@
         "y": 1.4,
         "z": 2.0
       },
-      "colore": "#cfc8b8",
-      "materiale": "pietra"
+      "colore": "#9d9a92",
+      "forma": "roccia"
     },
     {
       "id": 411,
@@ -1740,8 +1757,8 @@
         "y": 2.6,
         "z": 2.4
       },
-      "colore": "#cfc8b8",
-      "materiale": "pietra"
+      "colore": "#9d9a92",
+      "forma": "roccia"
     },
     {
       "id": 412,
@@ -1757,8 +1774,8 @@
         "y": 1.8,
         "z": 2.8
       },
-      "colore": "#cfc8b8",
-      "materiale": "pietra"
+      "colore": "#9d9a92",
+      "forma": "roccia"
     },
     {
       "id": 413,
@@ -1774,8 +1791,8 @@
         "y": 1.1,
         "z": 3.0
       },
-      "colore": "#cfc8b8",
-      "materiale": "pietra"
+      "colore": "#9d9a92",
+      "forma": "roccia"
     },
     {
       "id": 414,
@@ -1791,8 +1808,8 @@
         "y": 1.1,
         "z": 1.5
       },
-      "colore": "#cfc8b8",
-      "materiale": "pietra"
+      "colore": "#9d9a92",
+      "forma": "roccia"
     },
     {
       "id": 415,
@@ -1808,8 +1825,8 @@
         "y": 2.3,
         "z": 2.0
       },
-      "colore": "#cfc8b8",
-      "materiale": "pietra"
+      "colore": "#9d9a92",
+      "forma": "roccia"
     },
     {
       "id": 416,
@@ -1825,8 +1842,8 @@
         "y": 2.6,
         "z": 2.0
       },
-      "colore": "#cfc8b8",
-      "materiale": "pietra"
+      "colore": "#9d9a92",
+      "forma": "roccia"
     },
     {
       "id": 417,
@@ -1842,8 +1859,8 @@
         "y": 2.2,
         "z": 2.0
       },
-      "colore": "#cfc8b8",
-      "materiale": "pietra"
+      "colore": "#9d9a92",
+      "forma": "roccia"
     },
     {
       "id": 418,
@@ -1859,8 +1876,8 @@
         "y": 2.2,
         "z": 1.8
       },
-      "colore": "#cfc8b8",
-      "materiale": "pietra"
+      "colore": "#9d9a92",
+      "forma": "roccia"
     },
     {
       "id": 419,
@@ -1876,8 +1893,8 @@
         "y": 1.8,
         "z": 1.8
       },
-      "colore": "#cfc8b8",
-      "materiale": "pietra"
+      "colore": "#9d9a92",
+      "forma": "roccia"
     }
   ],
   "esterno": {

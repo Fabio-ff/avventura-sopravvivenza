@@ -12,6 +12,10 @@ import type { Piantina, Rettangolo } from './vegetazione';
 export type Materiale = 'erba' | 'pietra' | 'muro';
 export const MATERIALI: readonly Materiale[] = ['erba', 'pietra', 'muro'];
 
+/** Disegno a roccia al posto della scatola con texture (la collisione resta la scatola). */
+export type FormaRoccia = 'roccia' | 'collina';
+export const FORME_ROCCIA: readonly FormaRoccia[] = ['roccia', 'collina'];
+
 export interface LevelBox {
   id: number;
   nome: string;
@@ -23,6 +27,11 @@ export interface LevelBox {
   colore: string;
   /** Facoltativo: texture della scatola (il colore la tinge leggermente). */
   materiale?: Materiale;
+  /**
+   * Facoltativo: la scatola si disegna come roccia a facce piatte (`roccia`: grigia; `collina`: con la
+   * cima d'erba) invece che come scatola. Vale per le scatole fisse fuori dalla palestra.
+   */
+  forma?: FormaRoccia;
   /** Facoltativo, solo per i `pericolo`: la scatola va avanti e indietro (posizione = centro del moto). */
   moto?: Moto;
 }
@@ -88,6 +97,13 @@ export function validateLevel(raw: unknown): LevelData {
       if (typeof o.materiale !== 'string' || !MATERIALI.includes(o.materiale as Materiale))
         throw new Error(`${ctx}: il materiale deve essere erba, pietra o muro`);
       out.materiale = o.materiale as Materiale;
+    }
+    if (o.forma !== undefined) {
+      if (typeof o.forma !== 'string' || !FORME_ROCCIA.includes(o.forma as FormaRoccia))
+        throw new Error(`${ctx}: la forma deve essere roccia o collina`);
+      if (o.tipo !== 'fisso')
+        throw new Error(`${ctx}: solo una scatola fissa può avere una "forma"`);
+      out.forma = o.forma as FormaRoccia;
     }
     if (o.moto !== undefined) {
       if (o.tipo !== 'pericolo') throw new Error(`${ctx}: solo un pericolo può avere un "moto"`);
@@ -265,6 +281,8 @@ export function buildLevel(level: LevelData): BuiltLevel {
     mesh.scale.set(b.dimensioni.x, b.dimensioni.y, b.dimensioni.z);
     mesh.position.set(b.posizione.x, b.posizione.y, b.posizione.z);
     mesh.name = b.nome;
+    // le scatole a roccia le disegna l'ambientazione; la mesh resta (per id) ma non si vede
+    if (b.forma) mesh.visible = false;
     group.add(mesh);
     meshes.set(b.id, mesh);
     if (b.tipo !== 'fisso') moving.push({ solid, mesh });

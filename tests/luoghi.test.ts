@@ -7,6 +7,7 @@ import {
   validateLevel,
   type LevelBox,
 } from '../src/world/build-level';
+import { trattiAsciutti } from '../src/world/ambiente';
 import { mezzoLato } from '../src/world/foresta';
 import { celleSenzaRitorno } from '../src/world/raggiungibile';
 import type { Vec3 } from '../src/world/solids';
@@ -79,12 +80,12 @@ const percorsi: Record<string, Percorso> = {
   guado: {
     nome: 'guado',
     profilo: 'golem',
-    da: { x: 1, y: 0, z: 78 },
+    da: { x: 0, y: 0, z: 78 },
     tappe: [
-      { x: 1, z: 83.4, reach: 0.15 },
-      { x: 1, z: 85, reach: 0.15 },
-      { x: 1, z: 86.6, reach: 0.15 },
-      { x: 1, z: 92, reach: 0.3 },
+      { x: 0, z: 83.4, reach: 0.15 },
+      { x: 0, z: 85, reach: 0.15 },
+      { x: 0, z: 86.6, reach: 0.15 },
+      { x: 0, z: 92, reach: 0.3 },
     ],
   },
   arco: {
@@ -129,6 +130,14 @@ describe('collina', () => {
     expect(r.maxY).toBeGreaterThanOrEqual(4.8 - 0.01);
     expect(r.state.position.y).toBeCloseTo(4.8, 2);
     expect(r.events).toEqual([]);
+  });
+
+  it('il golem sale la scalinata incassata fino in cima e la riscende, senza saltare', () => {
+    const su = fai('scalinata');
+    expect(su.state.position.y).toBeCloseTo(4.8, 2);
+    const giu = run('golem', { x: 120, y: 4.8, z: -61 }, [{ x: 120, z: -44, reach: 0.3 }], SOLIDI);
+    expect(giu.state.position.y).toBeCloseTo(0, 3);
+    expect(giu.events).toEqual([]);
   });
 
   it('il golem arriva in cima alla collina dai gradoni da 0,8 m', () => {
@@ -186,7 +195,8 @@ describe('rovine', () => {
   it("il golem passa sotto l'arco delle rovine in piedi", () => {
     const r = fai('arco');
     expect(r.state.position.z).toBeLessThan(-204);
-    expect(r.state.position.y).toBeCloseTo(0, 3);
+    // sulla platea (alta 0,1 m)
+    expect(r.state.position.y).toBeCloseTo(0.1, 3);
     expect(r.events).toEqual([]);
   });
 });
@@ -266,6 +276,48 @@ describe('in tutti i luoghi', () => {
   it('nessuna sacca senza uscita su tutto il mondo (salto 1,0 m)', () => {
     const celle = celleSenzaRitorno(SOLIDI, esterno.limiti, level.partenza, 1.0);
     expect(celle.slice(0, 10)).toEqual([]);
+  });
+});
+
+describe('disegno a roccia e sentieri', () => {
+  it("gradoni, massi e pietre del guado sono disegnati a roccia (la collina con la cima d'erba)", () => {
+    for (const b of luoghi) {
+      if (/^(collina: gradone|massi:|guado:|laghetto:)/.test(b.nome)) {
+        expect(b.forma, b.nome).toBe(b.nome.startsWith('collina: gradone') ? 'collina' : 'roccia');
+      } else {
+        expect(b.forma, b.nome).toBeUndefined();
+      }
+    }
+  });
+
+  it('la platea delle rovine è alta 0,1 m e larga 20 x 20 m', () => {
+    const p = luoghi.find((b) => b.nome === 'rovine: platea')!;
+    expect(p.id).toBe(299);
+    expect(p.dimensioni).toEqual({ x: 20, y: 0.1, z: 20 });
+    expect(p.posizione.y + p.dimensioni.y / 2).toBeCloseTo(0.1, 6);
+  });
+
+  it('validateLevel rifiuta una forma sconosciuta o su una scatola mobile', () => {
+    const conBox = (extra: Record<string, unknown>) =>
+      validateLevel({
+        ...levelJson,
+        scatole: [...levelJson.scatole, { ...levelJson.scatole[0], id: 7000, ...extra }],
+      });
+    expect(() => conBox({ forma: 'roccia' })).not.toThrow();
+    expect(() => conBox({ forma: 'oro' })).toThrow(/forma/);
+    expect(() => conBox({ forma: 'roccia', tipo: 'spingibile' })).toThrow(/forma/);
+  });
+
+  it("il sentiero non si disegna dove passa nell'acqua", () => {
+    const acque = [{ minX: -10, maxX: 10, minZ: 82.5, maxZ: 87.5 }];
+    const t = trattiAsciutti({ x: 0, z: 80 }, { x: 0, z: 135 }, acque);
+    expect(t).toHaveLength(2);
+    expect(t[0]![0]).toBe(0);
+    expect(t[0]![1]).toBeCloseTo(2.5 / 55, 6);
+    expect(t[1]![0]).toBeCloseTo(7.5 / 55, 6);
+    expect(t[1]![1]).toBe(1);
+    // un tratto tutto all'asciutto resta intero
+    expect(trattiAsciutti({ x: 50, z: 0 }, { x: 60, z: 0 }, acque)).toEqual([[0, 1]]);
   });
 });
 
