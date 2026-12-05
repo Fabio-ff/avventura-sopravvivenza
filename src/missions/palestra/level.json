@@ -654,6 +654,57 @@
       },
       "colore": "#cfc8b8",
       "materiale": "pietra"
+    },
+    {
+      "id": 210,
+      "nome": "guado: pietra 1",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 1.0,
+        "y": -0.15,
+        "z": 83.4
+      },
+      "dimensioni": {
+        "x": 1.2,
+        "y": 0.3,
+        "z": 1.2
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 211,
+      "nome": "guado: pietra 2",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 1.0,
+        "y": -0.15,
+        "z": 85.0
+      },
+      "dimensioni": {
+        "x": 1.2,
+        "y": 0.3,
+        "z": 1.2
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 212,
+      "nome": "guado: pietra 3",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 1.0,
+        "y": -0.15,
+        "z": 86.6
+      },
+      "dimensioni": {
+        "x": 1.2,
+        "y": 0.3,
+        "z": 1.2
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
     }
   ],
   "esterno": {
@@ -794,6 +845,47 @@
             "maxX": -110,
             "minZ": -47,
             "maxZ": -33
+          }
+        ]
+      },
+      {
+        "nome": "ruscello",
+        "rettangoli": [
+          {
+            "minX": -150,
+            "maxX": -77.5,
+            "minZ": 82.5,
+            "maxZ": 87.5
+          },
+          {
+            "minX": -82.5,
+            "maxX": -77.5,
+            "minZ": 82.5,
+            "maxZ": 97.5
+          },
+          {
+            "minX": -82.5,
+            "maxX": -37.5,
+            "minZ": 92.5,
+            "maxZ": 97.5
+          },
+          {
+            "minX": -42.5,
+            "maxX": -37.5,
+            "minZ": 82.5,
+            "maxZ": 97.5
+          },
+          {
+            "minX": -42.5,
+            "maxX": 152.5,
+            "minZ": 82.5,
+            "maxZ": 87.5
+          },
+          {
+            "minX": 147.5,
+            "maxX": 152.5,
+            "minZ": 82.5,
+            "maxZ": 143.0
           }
         ]
       }
