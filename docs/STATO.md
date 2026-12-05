@@ -77,6 +77,28 @@
   sui gradoni bassi, entrare nell'acqua, l'aspetto dei massi del fiume (scatole con la texture `pietra`: da vicino
   sembrano un muro a blocchi), se la giungla sembra impenetrabile in movimento, fps sul tablet vicino alla giungla.
 
+- Esterno esplorabile, Task 4 (branch `esterno/luoghi`): i cinque luoghi, tutti scatole in `level.json` (id da 200) e
+  acque in `esterno.acque`. Laghetto in (-120, -40) 20 x 14 m con quattro massi sulla riva; ruscello largo 5 m a tratti
+  dritti con due scarti di 10 m (da (-150, 85) a (150, 85), poi a sud lungo x = 150 fino al fiume) e guado di tre pietre
+  in (1, 85) (x = 1 e non 0: la pietra a x = 0 cadeva sul reticolo di 2 m del test "nessun vuoto nel suolo"); collina
+  in (120, -60) con sei gradoni da 0,8 m (cima 6 x 6 m, anelli di 1,5 m) e scalinata incassata larga 3 m (16 alzate da
+  0,3 m, pedate da 0,6 m, inizio a z = -50,5) che taglia i gradoni; rovine in (0, -200) con sei colonne, quattro
+  muretti, un arco (pilastri 1 x 1 x 3,5 m, luce 2 m) e due muri; campo di massi in (130, -200) con venti scatole
+  (quattro di salita 0,8 / 1,6 / 2,4 / 3,0 m a zig-zag e sedici massi alti 1,0-2,8 m, tra due massi 0 o più di 1,3 m).
+  `validateEsterno` rifiuta un'acqua che tocca l'impronta. Disegno: laghetto e ruscello hanno un solo piano a -0,1 m
+  con il materiale animato del fiume (UV raccordate). `tests/luoghi.test.ts`, `tests/aiuti-percorsi.ts` (la funzione
+  `run`). `celleSenzaRitorno` su tutto il mondo: vuoto. Misure in Chromium headless con rendering software
+  (chiamate / triangoli, camera verso il luogo): laghetto 56 / 157.834; guado 45 / 100.852; ruscello a ovest 40 /
+  91.984; collina da sud 119 / 137.778; collina da est 130 / 153.066 (massimo); rovine 78 / 127.994; sotto l'arco
+  65 / 91.490; campo di massi 72 / 96.846. fps non misurati, tablet non misurato. Non fatta la platea delle rovine
+  (20 x 20 x 0,1 m): farebbe fallire il test "nessun vuoto nel suolo" (si aspetta quota 0 sulla terraferma), serve
+  l'ok per toccarlo. Mai provato a mano: giro dei cinque luoghi con Golem e Ninja con tastiera e touch, salti sui
+  gradoni da 0,8 m e sulla salita del campo di massi con i comandi veri, entrare nell'acqua bassa, camera sotto
+  l'arco e nella scalinata incassata (pareti fino a 1,5 m), l'aspetto: gradoni, massi e colonne sono scatole con la
+  texture `pietra` e da vicino sembrano muratura (per il naturale servirebbe un disegno a facce piatte come
+  `confini-mesh.ts`, con collisione uguale alla scatola), la striscia chiara del sentiero che attraversa l'acqua al
+  guado, fps sul tablet (laghetto e collina da est sono i punti pesanti).
+
 ## Prossimo passo
 - Prova sul tablet della palestra (touch, fps da annotare qui sotto) e momento per Filippo: prova i sei
   personaggi dal menu e decide salti e velocità (`src/missions/characters.json`).

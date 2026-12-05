@@ -132,6 +132,48 @@ function lastreTinta(rettangoli: readonly Rettangolo[], quota: number, colore: n
   return mesh;
 }
 
+/**
+ * Piani d'acqua orizzontali (a quota 0, da alzare con `position.y`): un rettangolo ciascuno, con UV
+ * nel riquadro di `larga` x `lunga` m che parte da (`minX`, `nord`), come il piano del fiume.
+ */
+function pianiAcqua(
+  rettangoli: readonly Rettangolo[],
+  minX: number,
+  nord: number,
+  larga: number,
+  lunga: number,
+): THREE.BufferGeometry {
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const indice: number[] = [];
+  rettangoli.forEach((r, i) => {
+    // visti dall'alto, antiorari (normale verso l'alto)
+    for (const [x, z] of [
+      [r.minX, r.maxZ],
+      [r.maxX, r.maxZ],
+      [r.maxX, r.minZ],
+      [r.minX, r.minZ],
+    ] as const) {
+      pos.push(x, 0, z);
+      uv.push((x - minX) / larga, (nord + lunga - z) / lunga);
+    }
+    const k = i * 4;
+    indice.push(k, k + 1, k + 2, k, k + 2, k + 3);
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute(
+    'normal',
+    new THREE.Float32BufferAttribute(
+      rettangoli.flatMap(() => [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0]),
+      3,
+    ),
+  );
+  g.setIndex(indice);
+  return g;
+}
+
 /** Piano finto oltre i limiti del mondo; a sud lascia il posto al fiume e riprende sulla riva opposta. */
 function terrenoEsterno(l: Rettangolo, margine: number): THREE.Mesh {
   return lastreTinta(
@@ -304,12 +346,14 @@ export function createAmbiente(level: LevelData): Ambiente {
     group.add(terrenoEsterno(esterno.limiti, MARGINE_PIANO));
     if (esterno.sentieri.length > 0) group.add(sentieri(esterno.sentieri));
 
-    // acque basse: letto a -0,3 m e un piano d'acqua che continua oltre il limite sud fino alla riva opposta
+    // acque basse: letto a -0,3 m e un piano d'acqua. Il fiume a sud ha un grande piano che continua oltre
+    // il limite fino alla riva opposta; laghetto e ruscello hanno piani piccoli con lo stesso materiale.
     const acque = esterno.acque.flatMap((a) => a.rettangoli);
     if (acque.length > 0) {
       group.add(lastreTinta(acque, QUOTA_LETTO, COLORE_LETTO));
       const l = esterno.limiti;
-      const nord = Math.min(...acque.map((r) => r.minZ)) - 1;
+      const fiumeRett = esterno.acque.find((a) => a.nome === 'fiume')?.rettangoli ?? [];
+      const nord = Math.min(...fiumeRett.map((r) => r.minZ)) - 1;
       const larga = l.maxX - l.minX + 2 * MARGINE_PIANO;
       const lunga = l.maxZ + LARGHEZZA_FIUME_OLTRE - nord;
       const onde = texturaOnde();
@@ -326,6 +370,19 @@ export function createAmbiente(level: LevelData): Ambiente {
       piano.position.set((l.minX + l.maxX) / 2, QUOTA_ACQUA_FIUME, nord + lunga / 2);
       piano.frustumCulled = false;
       group.add(piano);
+      // laghetto e ruscello: i loro rettangoli, con le coordinate della texture del fiume (le onde si
+      // raccordano dove il ruscello arriva al fiume) e un solo disegno
+      const piccole = esterno.acque.filter((a) => a.nome !== 'fiume').flatMap((a) => a.rettangoli);
+      if (piccole.length > 0) {
+        const minX = l.minX - MARGINE_PIANO;
+        const pianoPiccolo = new THREE.Mesh(
+          pianiAcqua(piccole, minX, nord, larga, lunga),
+          materiale,
+        );
+        pianoPiccolo.position.y = QUOTA_ACQUA_FIUME;
+        pianoPiccolo.frustumCulled = false;
+        group.add(pianoPiccolo);
+      }
       fiume = { onde, materiale };
     }
 
