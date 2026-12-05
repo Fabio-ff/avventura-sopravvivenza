@@ -1,5 +1,6 @@
 // Dal file del livello alle scatole di collisione e alle mesh. La validazione è pura.
 import * as THREE from 'three';
+import { muriDiSicurezza, solidiSuolo, validateEsterno, type Esterno } from './esterno';
 import { createMover, placeMover, validateMoto, type Moto, type Mover } from './movers';
 import { box, type Solid, type SolidKind, type Vec3 } from './solids';
 import { worldBoxUVs } from './uv-mondo';
@@ -27,6 +28,8 @@ export interface LevelBox {
 export interface LevelData {
   partenza: Vec3;
   scatole: LevelBox[];
+  /** Facoltativo: limiti del mondo, suolo solido e foresta fuori dalla palestra. */
+  esterno?: Esterno;
 }
 
 const KINDS: readonly SolidKind[] = ['fisso', 'spingibile', 'pericolo'];
@@ -87,7 +90,8 @@ export function validateLevel(raw: unknown): LevelData {
     }
     return out;
   });
-  const level = { partenza, scatole };
+  const level: LevelData = { partenza, scatole };
+  if (root.esterno !== undefined) level.esterno = validateEsterno(root.esterno, partenza);
   if (!standsOnSlab(toSolids(level), partenza))
     throw new Error('Livello: il punto di partenza deve stare sopra una lastra (scatola fissa)');
   return level;
@@ -101,6 +105,19 @@ export function perimetroLivello(level: LevelData): Rettangolo {
     r.maxX = Math.max(r.maxX, b.posizione.x + b.dimensioni.x / 2);
     r.minZ = Math.min(r.minZ, b.posizione.z - b.dimensioni.z / 2);
     r.maxZ = Math.max(r.maxZ, b.posizione.z + b.dimensioni.z / 2);
+  }
+  return r;
+}
+
+/** Rettangolo della palestra: racchiude `esterno.impronta` se c'è, altrimenti tutte le scatole. */
+export function improntaPalestra(level: LevelData): Rettangolo {
+  if (!level.esterno) return perimetroLivello(level);
+  const r = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity };
+  for (const i of level.esterno.impronta) {
+    r.minX = Math.min(r.minX, i.minX);
+    r.maxX = Math.max(r.maxX, i.maxX);
+    r.minZ = Math.min(r.minZ, i.minZ);
+    r.maxZ = Math.max(r.maxZ, i.maxZ);
   }
   return r;
 }
@@ -138,7 +155,12 @@ export function toSolids(level: LevelData): Solid[] {
 }
 
 export interface BuiltLevel {
+  /** Tutte le scatole: quelle del livello, poi il suolo, poi i muri di sicurezza. */
   solids: Solid[];
+  /** Le scatole `fisso` di `solids`: vanno nella griglia. */
+  fissi: Solid[];
+  /** Tutte le altre (masso, trappola): sempre considerate. */
+  mobili: Solid[];
   start: Vec3;
   group: THREE.Group;
   /** Mesh di ogni scatola per id (il materiale è proprio di ogni scatola). */
@@ -155,7 +177,11 @@ export interface BuiltLevel {
 
 /** Costruisce scatole e mesh. Le mesh di `spingibile` e `pericolo` seguono il rispettivo `Solid`. */
 export function buildLevel(level: LevelData): BuiltLevel {
-  const solids = toSolids(level);
+  const delLivello = toSolids(level);
+  // suolo e muri di sicurezza non hanno mesh qui: il suolo lo disegna l'ambientazione
+  const solids = level.esterno
+    ? [...delLivello, ...solidiSuolo(level.esterno), ...muriDiSicurezza(level.esterno.limiti)]
+    : delLivello;
   const group = new THREE.Group();
   const meshes = new Map<number, THREE.Mesh>();
   const moving: { solid: Solid; mesh: THREE.Mesh }[] = [];
@@ -163,7 +189,7 @@ export function buildLevel(level: LevelData): BuiltLevel {
   const initial: { solid: Solid; min: Vec3; max: Vec3 }[] = [];
   const geometry = new THREE.BoxGeometry(1, 1, 1);
   level.scatole.forEach((b, i) => {
-    const solid = solids[i]!;
+    const solid = delLivello[i]!;
     // Le scatole con texture hanno UV in scala mondo, quindi una geometria propria.
     let boxGeometry = geometry;
     if (b.materiale) {
@@ -209,5 +235,18 @@ export function buildLevel(level: LevelData): BuiltLevel {
   };
   setMoverTime(0);
   sync();
-  return { solids, start: { ...level.partenza }, group, meshes, sync, setMoverTime, motoOf, reset };
+  const fissi = solids.filter((s) => s.kind === 'fisso');
+  const mobili = solids.filter((s) => s.kind !== 'fisso');
+  return {
+    solids,
+    fissi,
+    mobili,
+    start: { ...level.partenza },
+    group,
+    meshes,
+    sync,
+    setMoverTime,
+    motoOf,
+    reset,
+  };
 }
