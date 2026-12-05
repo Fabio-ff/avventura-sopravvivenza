@@ -7,17 +7,17 @@ import { createGriglia, solidiVicini } from '../src/world/griglia';
 import { profileFor } from '../src/player/profiles';
 import { generaConfini, profiliConfini, profiloFiume, profiloRientro } from '../src/world/confini';
 import { solidiForesta } from '../src/world/foresta';
-import { celleSenzaRitorno } from '../src/world/raggiungibile';
+import { celleRaggiungibili, celleSenzaRitorno } from '../src/world/raggiungibile';
 import { rettangoliSuolo } from '../src/world/esterno';
 import { box, groundBelow, type Solid } from '../src/world/solids';
 import type { Rettangolo } from '../src/world/vegetazione';
 
 describe('celleSenzaRitorno su mondi minuscoli', () => {
-  const LIMITI: Rettangolo = { minX: 0, maxX: 8, minZ: 0, maxZ: 8 };
+  const LIMITI: Rettangolo = { minX: 0, maxX: 10, minZ: 0, maxZ: 10 };
   const PARTENZA = { x: 1, y: 0, z: 1 };
-  /** Prato a quota 0 con una buca quadrata di mezzo metro, profonda `fondo`. */
+  /** Prato a quota 0 con una buca quadrata di 3 m (il corpo ha raggio 0,35 m), profonda `fondo`. */
   const conBuca = (fondo: number): Solid[] => {
-    const buca: Rettangolo = { minX: 4, maxX: 4.5, minZ: 4, maxZ: 4.5 };
+    const buca: Rettangolo = { minX: 4, maxX: 7, minZ: 4, maxZ: 7 };
     const prato = rettangoliSuolo(LIMITI, [buca]).map((r, i) =>
       box(i, 'fisso', { x: r.minX, y: -1, z: r.minZ }, { x: r.maxX, y: 0, z: r.maxZ }),
     );
@@ -30,8 +30,15 @@ describe('celleSenzaRitorno su mondi minuscoli', () => {
     return [...prato, letto];
   };
 
-  it('una buca profonda 1,5 m è una cella senza ritorno', () => {
-    expect(celleSenzaRitorno(conBuca(1.5), LIMITI, PARTENZA, 1.0)).toEqual([{ x: 4.25, z: 4.25 }]);
+  it('una buca profonda 1,5 m è una sacca: le celle in cui il corpo ci sta, 4 × 4', () => {
+    const celle = celleSenzaRitorno(conBuca(1.5), LIMITI, PARTENZA, 1.0);
+    expect(celle).toHaveLength(16);
+    for (const c of celle) {
+      expect(c.x).toBeGreaterThan(4.35);
+      expect(c.x).toBeLessThan(6.65);
+      expect(c.z).toBeGreaterThan(4.35);
+      expect(c.z).toBeLessThan(6.65);
+    }
   });
 
   it('una buca da 0,8 m non lo è', () => {
@@ -39,9 +46,28 @@ describe('celleSenzaRitorno su mondi minuscoli', () => {
   });
 
   it('una piattaforma alta 3 m non si raggiunge, quindi nessuna cella', () => {
-    const prato = box(0, 'fisso', { x: 0, y: -1, z: 0 }, { x: 8, y: 0, z: 8 });
+    const prato = box(0, 'fisso', { x: 0, y: -1, z: 0 }, { x: 10, y: 0, z: 10 });
     const piattaforma = box(1, 'fisso', { x: 4, y: 0, z: 4 }, { x: 6, y: 3, z: 6 });
     expect(celleSenzaRitorno([prato, piattaforma], LIMITI, PARTENZA, 1.0)).toEqual([]);
+  });
+
+  /** Due blocchi alti 3 m con un varco largo `varco` in mezzo a un muro che divide il prato. */
+  const conVarco = (varco: number): Solid[] => {
+    const x0 = 5 - varco / 2;
+    const x1 = 5 + varco / 2;
+    return [
+      box(0, 'fisso', { x: 0, y: -1, z: 0 }, { x: 10, y: 0, z: 10 }),
+      box(1, 'fisso', { x: 0, y: 0, z: 4.5 }, { x: x0, y: 3, z: 5.5 }),
+      box(2, 'fisso', { x: x1, y: 0, z: 4.5 }, { x: 10, y: 3, z: 5.5 }),
+    ];
+  };
+
+  it('un varco più stretto di 0,7 m è chiuso (il corpo non passa); uno largo 1,4 m è aperto', () => {
+    const dietro = (v: number) =>
+      celleRaggiungibili(conVarco(v), LIMITI, PARTENZA, 1.0).filter((c) => c.z > 5.5);
+    expect(dietro(0.6)).toEqual([]);
+    expect(dietro(0.7).length).toBe(0);
+    expect(dietro(1.4).length).toBeGreaterThan(0);
   });
 });
 
@@ -369,7 +395,11 @@ describe('angoli', () => {
   it('a nord-ovest la giungla sale sul primo gradone', () => {
     const suiGradoni = confini.piante.filter((p) => p.quota === 0.8);
     expect(suiGradoni.length).toBeGreaterThan(3);
-    for (const p of suiGradoni) expect(p.x).toBeLessThan(L.minX + 30);
+    // subito a est della linea della giungla (che sta entro 25 m dal limite), mai dietro di essa
+    for (const p of suiGradoni) {
+      expect(p.x).toBeGreaterThan(L.minX + 26);
+      expect(p.x).toBeLessThan(L.minX + 60);
+    }
     const solidi = solidiForesta(suiGradoni, 130000);
     for (const s of solidi) expect(s.min.y).toBeCloseTo(0.8, 6);
   });
@@ -398,6 +428,36 @@ describe('angoli', () => {
           p.x < lim.minX + 40 || p.x > lim.maxX - 40 || p.z < lim.minZ + 40 || p.z > lim.maxZ - 40,
       );
       expect(fascia.slice(0, 5), `seme ${seme}`).toEqual([]);
+    }
+  });
+});
+
+describe('nessuna via porta ai limiti', () => {
+  it('una visita in avanti da partenza non arriva a 2 m dai limiti (salto 1,0 m e 2,0 m, più semi)', () => {
+    const semi = [undefined, 1, 2, 3, 6, 28];
+    for (const seme of semi) {
+      const livello = validateLevel(
+        seme === undefined ? levelJson : { ...levelJson, esterno: { ...levelJson.esterno, seme } },
+      );
+      const lim = livello.esterno!.limiti;
+      const c = buildLevel(livello);
+      for (const salto of [1.0, 2.0]) {
+        const celle = celleRaggiungibili(c.solids, lim, livello.partenza, salto);
+        expect(celle.length).toBeGreaterThan(100000);
+        let piuVicina = Infinity;
+        let dove = { x: 0, z: 0 };
+        for (const p of celle) {
+          const d = Math.min(p.x - lim.minX, lim.maxX - p.x, p.z - lim.minZ, lim.maxZ - p.z);
+          if (d < piuVicina) {
+            piuVicina = d;
+            dove = p;
+          }
+        }
+        expect(
+          piuVicina,
+          `seme ${seme ?? 'del livello'}, salto ${salto}: arriva a ${JSON.stringify(dove)}`,
+        ).toBeGreaterThanOrEqual(2);
+      }
     }
   });
 });

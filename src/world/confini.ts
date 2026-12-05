@@ -48,6 +48,8 @@ const SALTO_MIN = 3;
 const ANGOLO = 30;
 /** Dal limite, tratto di parete senza gradoni attorno agli angoli con l'altra parete e il fiume (più del rientro massimo). */
 const ANGOLO_LIBERO = RIENTRO_MAX + 1;
+/** Fin dove (m dal capo nord-ovest) la giungla sale sul primo gradone. */
+const ALTRO_GRADONI = ANGOLO_LIBERO + 30;
 const GRADONI = [0.8, 1.6, 2.4] as const;
 const PROFONDITA_GRADONE = 2;
 const ALTEZZA_PARETE_MIN = 10;
@@ -281,19 +283,31 @@ function parete(ctx: Ctx, lato: 'nord' | 'est'): void {
     if (lato === 'est' && dalFiume < ANGOLO)
       altezza = ALTEZZA_PARETE_MIN + (altezza - ALTEZZA_PARETE_MIN) * (dalFiume / ANGOLO);
     const n = tre ? 3 : 2;
-    for (let i = 0; i < n; i++) {
-      const dMax = r - i * PROFONDITA_GRADONE;
-      // negli angoli con l'altra parete e con il fiume non ci sono gradoni: una nicchia chiusa tra
-      // gradoni e massi sarebbe una buca da cui non si esce (il letto sta 1,1 m sotto il primo gradone)
-      const da1 = lato === 'est' ? Math.max(da, ANGOLO_LIBERO) : da;
-      const fine = Math.min(a, q.lunghezza - ANGOLO_LIBERO);
-      if (fine - da1 >= 0.5)
+    // Negli angoli (ANGOLO_LIBERO m dai due capi) non ci sono gradoni e la parete arriva fino al bordo:
+    // una nicchia chiusa tra gradoni e massi sarebbe una buca da cui non si esce, e i gradoni dietro
+    // la linea della giungla porterebbero fino al muro di sicurezza.
+    const da1 = Math.max(da, ANGOLO_LIBERO);
+    const fine = Math.min(a, q.lunghezza - ANGOLO_LIBERO);
+    const congradoni = fine - da1 >= 0.5;
+    if (congradoni) {
+      for (let i = 0; i < n; i++) {
+        const dMax = r - i * PROFONDITA_GRADONE;
         scatola(ctx, q.rett(da1, fine, dMax - PROFONDITA_GRADONE, dMax), FONDO, GRADONI[i]!);
+      }
     }
-    // a nord-ovest la giungla sale sul primo gradone
-    if (lato === 'nord' && da < ANGOLO) {
+    const pieni = congradoni
+      ? [
+          [da, da1],
+          [fine, a],
+        ]
+      : [[da, a]];
+    for (const [u0, u1] of pieni as [number, number][])
+      if (u1 - u0 > 1e-9)
+        scatola(ctx, q.rett(u0, u1, r - n * PROFONDITA_GRADONE, r), FONDO, altezza);
+    // a nord-ovest la giungla sale sul primo gradone, subito a est della linea
+    if (lato === 'nord' && congradoni) {
       const centro = r - PROFONDITA_GRADONE / 2;
-      for (let u = Math.max(da, 0) + 1; u < Math.min(a, ANGOLO) - 0.5; u += 2.4 + rand() * 0.8) {
+      for (let u = da1 + 1; u < Math.min(fine, ALTRO_GRADONI) - 0.5; u += 2.4 + rand() * 0.8) {
         const [tipo, variante] = formaCasuale(rand);
         const p = q.punto(u, centro);
         ctx.piante.push({
@@ -509,7 +523,7 @@ function giungla(ctx: Ctx): void {
     if (lungo >= 3 && rand() < 0.7) {
       const zc = z0 + 3.5 + lungo / 2 + rand() * (t.a - t.da - 7 - lungo);
       if (zc + lungo / 2 < bancaSud(x) - 1 && zc - lungo / 2 > frontNord(x) + 1) {
-        const xc = x + 1.6;
+        const xc = x + 3;
         const s = scatola(
           ctx,
           { minX: xc - 0.3, maxX: xc + 0.3, minZ: zc - lungo / 2, maxZ: zc + lungo / 2 },
