@@ -69,6 +69,11 @@ function contieneRett(g: Rettangolo, r: Rettangolo): boolean {
   return r.minX >= g.minX && r.maxX <= g.maxX && r.minZ >= g.minZ && r.maxZ <= g.maxZ;
 }
 
+/** Due rettangoli si sovrappongono o si toccano (anche solo lungo un bordo o in un angolo). */
+function tocca(a: Rettangolo, b: Rettangolo): boolean {
+  return a.minX <= b.maxX && a.maxX >= b.minX && a.minZ <= b.maxZ && a.maxZ >= b.minZ;
+}
+
 function conteggio(v: unknown, nome: string): number {
   const n = num(v, `Esterno: "${nome}"`);
   if (!Number.isInteger(n) || n < 0)
@@ -119,6 +124,9 @@ export function validateEsterno(raw: unknown, partenza: Vec3): Esterno {
     );
     if (!rettangoli.every((r) => contieneRett(limiti, r)))
       throw new Error(`Esterno: l'acqua "${nome}" esce dai limiti`);
+    // il letto a -0,3 m non deve toccare nemmeno il bordo della palestra (le sue lastre stanno a quota 0)
+    if (rettangoli.some((r) => impronta.some((i) => tocca(r, i))))
+      throw new Error(`Esterno: l'acqua "${nome}" tocca l'impronta della palestra`);
     return { nome, rettangoli };
   });
   const esterno: Esterno = { limiti, impronta, seme, alberi, rocce, radure, sentieri, acque };

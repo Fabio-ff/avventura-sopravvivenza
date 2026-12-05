@@ -586,6 +586,74 @@
       },
       "colore": "#b9b2a3",
       "materiale": "pietra"
+    },
+    {
+      "id": 200,
+      "nome": "laghetto: masso 1",
+      "tipo": "fisso",
+      "posizione": {
+        "x": -133.5,
+        "y": 0.6,
+        "z": -44.5
+      },
+      "dimensioni": {
+        "x": 2.2,
+        "y": 1.2,
+        "z": 2.4
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 201,
+      "nome": "laghetto: masso 2",
+      "tipo": "fisso",
+      "posizione": {
+        "x": -106.5,
+        "y": 0.75,
+        "z": -37.0
+      },
+      "dimensioni": {
+        "x": 2.6,
+        "y": 1.5,
+        "z": 2.2
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 202,
+      "nome": "laghetto: masso 3",
+      "tipo": "fisso",
+      "posizione": {
+        "x": -121.0,
+        "y": 0.5,
+        "z": -51.0
+      },
+      "dimensioni": {
+        "x": 2.8,
+        "y": 1.0,
+        "z": 2.0
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 203,
+      "nome": "laghetto: masso 4",
+      "tipo": "fisso",
+      "posizione": {
+        "x": -116.0,
+        "y": 0.45,
+        "z": -29.5
+      },
+      "dimensioni": {
+        "x": 2.0,
+        "y": 0.9,
+        "z": 2.4
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
     }
   ],
   "esterno": {
@@ -717,6 +785,18 @@
         }
       ]
     ],
-    "acque": []
+    "acque": [
+      {
+        "nome": "laghetto",
+        "rettangoli": [
+          {
+            "minX": -130,
+            "maxX": -110,
+            "minZ": -47,
+            "maxZ": -33
+          }
+        ]
+      }
+    ]
   }
 }
