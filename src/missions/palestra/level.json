@@ -1283,6 +1283,261 @@
       },
       "colore": "#cfc8b8",
       "materiale": "pietra"
+    },
+    {
+      "id": 300,
+      "nome": "rovine: colonna 1",
+      "tipo": "fisso",
+      "posizione": {
+        "x": -5.0,
+        "y": 0.5,
+        "z": -206.0
+      },
+      "dimensioni": {
+        "x": 1.0,
+        "y": 1.0,
+        "z": 1.0
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 301,
+      "nome": "rovine: colonna 2",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 5.0,
+        "y": 1.0,
+        "z": -206.0
+      },
+      "dimensioni": {
+        "x": 1.0,
+        "y": 2.0,
+        "z": 1.0
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 302,
+      "nome": "rovine: colonna 3",
+      "tipo": "fisso",
+      "posizione": {
+        "x": -5.0,
+        "y": 1.5,
+        "z": -201.0
+      },
+      "dimensioni": {
+        "x": 1.0,
+        "y": 3.0,
+        "z": 1.0
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 303,
+      "nome": "rovine: colonna 4",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 5.0,
+        "y": 2.0,
+        "z": -201.0
+      },
+      "dimensioni": {
+        "x": 1.0,
+        "y": 4.0,
+        "z": 1.0
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 304,
+      "nome": "rovine: colonna 5",
+      "tipo": "fisso",
+      "posizione": {
+        "x": -7.0,
+        "y": 1.25,
+        "z": -195.0
+      },
+      "dimensioni": {
+        "x": 1.0,
+        "y": 2.5,
+        "z": 1.0
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 305,
+      "nome": "rovine: colonna 6",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 6.0,
+        "y": 0.3,
+        "z": -195.0
+      },
+      "dimensioni": {
+        "x": 1.0,
+        "y": 0.6,
+        "z": 1.0
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 306,
+      "nome": "rovine: muretto 1",
+      "tipo": "fisso",
+      "posizione": {
+        "x": -2.6,
+        "y": 0.15,
+        "z": -207.0
+      },
+      "dimensioni": {
+        "x": 0.6,
+        "y": 0.3,
+        "z": 4.0
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 307,
+      "nome": "rovine: muretto 2",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 2.6,
+        "y": 0.25,
+        "z": -207.0
+      },
+      "dimensioni": {
+        "x": 0.6,
+        "y": 0.5,
+        "z": 4.0
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 308,
+      "nome": "rovine: muretto 3",
+      "tipo": "fisso",
+      "posizione": {
+        "x": -8.5,
+        "y": 0.325,
+        "z": -210.7
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 0.65,
+        "z": 0.6
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 309,
+      "nome": "rovine: muretto 4",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 8.5,
+        "y": 0.4,
+        "z": -210.7
+      },
+      "dimensioni": {
+        "x": 3.0,
+        "y": 0.8,
+        "z": 0.6
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 310,
+      "nome": "rovine: arco pilastro 1",
+      "tipo": "fisso",
+      "posizione": {
+        "x": -1.5,
+        "y": 1.75,
+        "z": -195.0
+      },
+      "dimensioni": {
+        "x": 1.0,
+        "y": 3.5,
+        "z": 1.0
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 311,
+      "nome": "rovine: arco pilastro 2",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 1.5,
+        "y": 1.75,
+        "z": -195.0
+      },
+      "dimensioni": {
+        "x": 1.0,
+        "y": 3.5,
+        "z": 1.0
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 312,
+      "nome": "rovine: arco architrave",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 0.0,
+        "y": 3.85,
+        "z": -195.0
+      },
+      "dimensioni": {
+        "x": 4.0,
+        "y": 0.7,
+        "z": 1.0
+      },
+      "colore": "#cfc8b8",
+      "materiale": "pietra"
+    },
+    {
+      "id": 313,
+      "nome": "rovine: muro 1",
+      "tipo": "fisso",
+      "posizione": {
+        "x": -10.0,
+        "y": 1.5,
+        "z": -200.0
+      },
+      "dimensioni": {
+        "x": 0.8,
+        "y": 3.0,
+        "z": 6.0
+      },
+      "colore": "#d8cdb0",
+      "materiale": "muro"
+    },
+    {
+      "id": 314,
+      "nome": "rovine: muro 2",
+      "tipo": "fisso",
+      "posizione": {
+        "x": 10.0,
+        "y": 1.5,
+        "z": -209.0
+      },
+      "dimensioni": {
+        "x": 0.8,
+        "y": 3.0,
+        "z": 6.0
+      },
+      "colore": "#d8cdb0",
+      "materiale": "muro"
     }
   ],
   "esterno": {
