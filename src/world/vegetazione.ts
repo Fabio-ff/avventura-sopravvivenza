@@ -19,6 +19,8 @@ export interface Piantina {
   altezza: number;
   /** Rotazione attorno a y. */
   rotazione: number;
+  /** Quota a cui poggia (m); assente = suolo, quota 0. Serve a gradoni, cime di parete e acqua bassa. */
+  quota?: number;
 }
 
 /**

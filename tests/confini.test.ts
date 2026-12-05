@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import levelJson from '../src/missions/palestra/level.json';
+import { validateLevel } from '../src/world/build-level';
+import { generaConfini, profiliConfini, profiloRientro } from '../src/world/confini';
 import { celleSenzaRitorno } from '../src/world/raggiungibile';
 import { rettangoliSuolo } from '../src/world/esterno';
 import { box, type Solid } from '../src/world/solids';
@@ -34,5 +37,99 @@ describe('celleSenzaRitorno su mondi minuscoli', () => {
     const prato = box(0, 'fisso', { x: 0, y: -1, z: 0 }, { x: 8, y: 0, z: 8 });
     const piattaforma = box(1, 'fisso', { x: 4, y: 0, z: 4 }, { x: 6, y: 3, z: 6 });
     expect(celleSenzaRitorno([prato, piattaforma], LIMITI, PARTENZA, 1.0)).toEqual([]);
+  });
+});
+
+const esterno = validateLevel(levelJson).esterno!;
+const L = esterno.limiti;
+const confini = generaConfini(esterno);
+const profili = profiliConfini(esterno);
+
+/** Quota della scatola più alta dei confini sopra (x, z). */
+function quotaIn(solidi: readonly Solid[], x: number, z: number): number {
+  let q = -Infinity;
+  for (const s of solidi)
+    if (x >= s.min.x && x <= s.max.x && z >= s.min.z && z <= s.max.z) q = Math.max(q, s.max.y);
+  return q;
+}
+
+describe('profiloRientro', () => {
+  it('è deterministica', () => {
+    expect(profiloRientro(7, 400)).toEqual(profiloRientro(7, 400));
+    expect(profiloRientro(7, 400)).not.toEqual(profiloRientro(8, 400));
+  });
+
+  it('ha rientri tra 10 e 25 m e nessun tratto più lungo di 30 m', () => {
+    for (const seme of [1, 2, 3, 20261205, 99]) {
+      for (const lunghezza of [400, 440]) {
+        for (const t of profiloRientro(seme, lunghezza)) {
+          expect(t.rientro).toBeGreaterThanOrEqual(10);
+          expect(t.rientro).toBeLessThanOrEqual(25);
+          expect(t.a - t.da).toBeLessThanOrEqual(30);
+          expect(t.a - t.da).toBeGreaterThanOrEqual(8);
+        }
+      }
+    }
+  });
+
+  it('copre tutta la lunghezza senza buchi e due tratti vicini differiscono di almeno 3 m', () => {
+    for (const lunghezza of [400, 440, 50]) {
+      const p = profiloRientro(5, lunghezza);
+      expect(p[0]!.da).toBe(0);
+      expect(p[p.length - 1]!.a).toBe(lunghezza);
+      for (let i = 1; i < p.length; i++) {
+        expect(p[i]!.da).toBe(p[i - 1]!.a);
+        expect(Math.abs(p[i]!.rientro - p[i - 1]!.rientro)).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+});
+
+describe('parete di roccia (nord ed est)', () => {
+  it('ha id da 20000 e non ha varchi: ogni 0,5 m una scatola alta almeno 10 m fino al limite', () => {
+    for (const s of confini.solidi) expect(s.id).toBeGreaterThanOrEqual(20000);
+    const alte = confini.solidi.filter((s) => s.max.y >= 10);
+    for (let x = L.minX + 0.25; x < L.maxX; x += 0.5)
+      expect(
+        alte.some((s) => x >= s.min.x && x <= s.max.x && s.min.z <= L.minZ + 0.01),
+        `nord x=${x}`,
+      ).toBe(true);
+    for (let z = L.minZ + 0.25; z < L.maxZ; z += 0.5)
+      expect(
+        alte.some((s) => z >= s.min.z && z <= s.max.z && s.max.x >= L.maxX - 0.01),
+        `est z=${z}`,
+      ).toBe(true);
+  });
+
+  /** Quote lungo una retta dal bordo dei gradoni verso il limite, una per scalino distinto. */
+  function scalini(lato: 'nord' | 'est', centro: number, rientro: number): number[] {
+    const out: number[] = [];
+    for (let d = rientro - 0.1; d > 0.05; d -= 0.1) {
+      const q =
+        lato === 'nord'
+          ? quotaIn(confini.solidi, L.minX + centro, L.minZ + d)
+          : quotaIn(confini.solidi, L.maxX - d, L.minZ + centro);
+      if (out.length === 0 || q > out[out.length - 1]! + 1e-6) out.push(q);
+    }
+    return out;
+  }
+
+  it('i gradoni bassi hanno alzate di 0,8 m e oltre le alzate superano i 3 m', () => {
+    for (const lato of ['nord', 'est'] as const) {
+      for (const t of profili[lato]) {
+        // nell'angolo nord-est le due pareti si sovrappongono (fino a 25 m dal limite)
+        if (lato === 'nord' ? t.a > 400 - 26 : t.da < 26) continue;
+        const q = scalini(lato, (t.da + t.a) / 2, t.rientro);
+        // 0,8 e 1,6 sempre; 2,4 in un tratto su tre; poi la parete
+        expect(q.length, `${lato} ${t.da}`).toBeGreaterThanOrEqual(3);
+        expect(q.length).toBeLessThanOrEqual(4);
+        const salite = [0, ...q].map((v, i, a) => (i === 0 ? 0 : v - a[i - 1]!));
+        const bassi = salite.slice(1, -1);
+        expect(salite[1]).toBeCloseTo(0.8, 6);
+        for (const a of bassi) expect(a).toBeCloseTo(0.8, 6);
+        expect(salite[salite.length - 1]!).toBeGreaterThan(3);
+        expect(q[q.length - 1]!).toBeGreaterThanOrEqual(10);
+      }
+    }
   });
 });

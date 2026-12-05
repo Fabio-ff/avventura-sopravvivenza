@@ -23,7 +23,8 @@ const FASCIA_IMPRONTA = 3;
 const MEZZA_STRADA = 2.5;
 const MARGINE_VIETATI = 2;
 const MARGINE_LIMITI = 1;
-const LATO_ZOLLA = 60;
+/** Lato (m) di una zolla di disegno: piante e confini si dividono nelle stesse zolle. */
+export const LATO_ZOLLA = 60;
 /** Lato (m) della griglia del rumore di densità: zone fitte e rade grandi qualche decina di metri. */
 const LATO_RUMORE = 45;
 const CELLA_INDICE = 4;
@@ -40,7 +41,7 @@ const CIMA_ROCCIA = [0.6, 0.55] as const;
 const AFFONDO_ROCCIA = 0.1;
 
 /** Mezzo lato della scatola di una pianta. */
-function mezzoLato(p: Pick<Piantina, 'tipo' | 'altezza'>): number {
+export function mezzoLato(p: Pick<Piantina, 'tipo' | 'altezza'>): number {
   return (p.tipo === 'roccia' ? 0.7 * p.altezza : Math.max(0.6, 0.08 * p.altezza)) / 2;
 }
 
@@ -80,7 +81,12 @@ function densita(x: number, z: number, seme: number): number {
   return Math.min(1, 0.08 + ((n - 0.25) / 0.45) * 0.92);
 }
 
-function distanzaSentiero(s: readonly { x: number; z: number }[], x: number, z: number): number {
+/** Distanza dall'asse di una spezzata. */
+export function distanzaSentiero(
+  s: readonly { x: number; z: number }[],
+  x: number,
+  z: number,
+): number {
   let best = Infinity;
   for (let i = 0; i + 1 < s.length; i++) {
     const a = s[i]!;
@@ -186,16 +192,17 @@ export function disponiForesta(e: Esterno, vietati: readonly Rettangolo[]): Pian
   return piazzate;
 }
 
-/** Una scatola per pianta, id da 100000; tronchi con `sottile: true`. */
-export function solidiForesta(piante: readonly Piantina[]): Solid[] {
+/** Una scatola per pianta, id da `primoId` (100000 per la foresta); tronchi con `sottile: true`. */
+export function solidiForesta(piante: readonly Piantina[], primoId: number = 100000): Solid[] {
   return piante.map((p, i) => {
     const m = mezzoLato(p);
+    const y0 = p.quota ?? 0;
     const alta = p.tipo === 'roccia' ? altezzaRoccia(p.altezza, p.variante) : p.altezza;
     const s = box(
-      100000 + i,
+      primoId + i,
       'fisso',
-      { x: p.x - m, y: 0, z: p.z - m },
-      { x: p.x + m, y: alta, z: p.z + m },
+      { x: p.x - m, y: y0, z: p.z - m },
+      { x: p.x + m, y: y0 + alta, z: p.z + m },
     );
     if (p.tipo !== 'roccia') s.sottile = true;
     return s;
@@ -205,4 +212,10 @@ export function solidiForesta(piante: readonly Piantina[]): Solid[] {
 /** Chiave della zolla di (x, z): zolle di 60 m. */
 export function zollaDi(x: number, z: number): string {
   return `${Math.floor(x / LATO_ZOLLA)},${Math.floor(z / LATO_ZOLLA)}`;
+}
+
+/** Centro (x, z) della zolla con questa chiave (quella di `zollaDi`). */
+export function centroZolla(chiave: string): { x: number; z: number } {
+  const [ix, iz] = chiave.split(',').map(Number) as [number, number];
+  return { x: (ix + 0.5) * LATO_ZOLLA, z: (iz + 0.5) * LATO_ZOLLA };
 }
