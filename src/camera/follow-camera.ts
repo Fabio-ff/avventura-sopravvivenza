@@ -1,7 +1,7 @@
 // Camera in terza persona: la parte pura (angoli, distanza) è testata; `FollowCamera` la applica a three.
 import type { PerspectiveCamera } from 'three';
 import { angleDelta } from '../app/angles';
-import { segmentHitsSolid, segmentHitsSolids } from '../world/collide';
+import { segmentHitsSolid } from '../world/collide';
 import type { Solid, SolidKind, Vec3 } from '../world/solids';
 
 export const CAMERA_DISTANCE = 4.5;
@@ -88,6 +88,17 @@ const PITCH_PROBE_STEP = (5 * Math.PI) / 180;
 /** Tutte le scatole possono coprire la vista. */
 const VIEW_BLOCKERS: readonly SolidKind[] = ['fisso', 'spingibile', 'pericolo'];
 
+/** Primo impatto del segmento con una scatola che copre la vista; i tronchi `sottile` si ignorano. */
+function primoImpatto(from: Vec3, to: Vec3, solids: readonly Solid[]): number | null {
+  let best: number | null = null;
+  for (const s of solids) {
+    if (s.sottile || !VIEW_BLOCKERS.includes(s.kind)) continue;
+    const t = segmentHitsSolid(from, to, s);
+    if (t !== null && (best === null || t < best)) best = t;
+  }
+  return best;
+}
+
 const rayFrom: Vec3 = { x: 0, y: 0, z: 0 };
 const rayTo: Vec3 = { x: 0, y: 0, z: 0 };
 
@@ -131,7 +142,7 @@ export function desiredDistance(
     rayTo.x = rayFrom.x + d.x * max;
     rayTo.y = rayFrom.y + d.y * max;
     rayTo.z = rayFrom.z + d.z * max;
-    const t = segmentHitsSolids(rayFrom, rayTo, solids, VIEW_BLOCKERS);
+    const t = primoImpatto(rayFrom, rayTo, solids);
     if (t !== null && t < best) best = t;
   }
   if (best >= 1) return max;
@@ -216,7 +227,7 @@ function pointInside(p: Vec3, s: Solid): boolean {
 }
 
 /**
- * Id delle scatole attraversate da almeno uno dei segmenti camera -> testa / busto / piedi.
+ * Id delle scatole (non `sottile`) attraversate da almeno uno dei segmenti camera -> testa / busto / piedi.
  * Vale anche se la camera è dentro la scatola. Le scatole il cui lato superiore è ai piedi o sotto (il pavimento) non contano. Se si passa
  * `out` viene riempito e restituito (nessuna allocazione).
  */
@@ -229,7 +240,7 @@ export function occluders(
   out.length = 0;
   const floorY = targets.feet.y + FLOOR_TOLERANCE;
   for (const s of solids) {
-    if (s.max.y <= floorY) continue;
+    if (s.sottile || s.max.y <= floorY) continue;
     if (
       pointInside(cameraPos, s) ||
       segmentHitsSolid(cameraPos, targets.head, s) !== null ||

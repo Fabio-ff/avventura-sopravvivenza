@@ -1,13 +1,13 @@
 // Ambientazione da giungla: orizzonte, terreno, acqua nei fossati e vegetazione. Solo aspetto:
 // niente collisioni. Budget tablet: nessuna ombra, nessuna allocazione per frame.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { disposeObject3D } from '../app/dispose';
-import { improntaPalestra, type LevelData } from './build-level';
-import { rettangoliSuolo } from './esterno';
+import { improntaPalestra, pianteDelLivello, type LevelData } from './build-level';
+import { rettangoliSuolo, type Punto } from './esterno';
 import { loadEnvTexture, tinta } from './materiali';
 import { TILE } from './uv-mondo';
-import { disponiVegetazione, type Piantina, type Rettangolo } from './vegetazione';
+import { creaPiante } from './piante-mesh';
+import { disponiVegetazione, FASCIA_MIN, type Rettangolo } from './vegetazione';
 
 /** Azzurro in cima all'immagine dell'orizzonte: sfondo della scena. */
 export const COLORE_CIELO = 0x76c9fc;
@@ -26,129 +26,27 @@ const ORIZZONTE_V = 0.55;
 const QUOTA_OCCHI = 45;
 /** Piano finto oltre i limiti: appena sotto il suolo vero (quota 0). */
 const QUOTA_TERRENO = -0.02;
-/** Quota a cui poggiano le piante decorative (il suolo vero). */
-const QUOTA_SUOLO = 0;
 /** Quanto si estende il piano finto oltre i limiti: più della nebbia (90 m). */
 const MARGINE_PIANO = 130;
 /** Colore delle lastre d'erba della palestra: il suolo vero ha la stessa tinta. */
 const COLORE_ERBA = '#8fd694';
 const QUOTA_ACQUA = -2.5;
 const QUOTA_FONDALE = -3.6;
+/** Piante solo visive attorno alla palestra (senza `esterno`). */
 const ISTANZE = 200;
+/** Piante solo visive oltre i limiti del mondo: numero e fascia (m) dal bordo. */
+const ISTANZE_ORIZZONTE = 700;
+const FASCIA_ORIZZONTE = 40;
+/** Sentieri: larghezza, quota appena sopra il suolo e tinta chiara. */
+const LARGHEZZA_SENTIERO = 3;
+const QUOTA_SENTIERO = 0.02;
+const COLORE_SENTIERO = 0xd8c99a;
 
 export interface Ambiente {
   group: THREE.Group;
   /** Da chiamare a ogni frame: il cielo segue la camera, l'acqua cambia colore piano piano. */
   update(time: number, camera: THREE.Vector3): void;
   dispose(): void;
-}
-
-function parte(
-  geo: THREE.BufferGeometry,
-  color: number,
-  m: THREE.Matrix4 = new THREE.Matrix4(),
-): THREE.BufferGeometry {
-  const g = geo.index ? geo.toNonIndexed() : geo;
-  g.applyMatrix4(m);
-  const c = new THREE.Color(color);
-  const n = g.attributes.position!.count;
-  const colors = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) colors.set([c.r, c.g, c.b], i * 3);
-  g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  g.deleteAttribute('uv');
-  return g;
-}
-
-const mat = (x: number, y: number, z: number, sx = 1, sy = 1, sz = 1): THREE.Matrix4 =>
-  new THREE.Matrix4().compose(
-    new THREE.Vector3(x, y, z),
-    new THREE.Quaternion(),
-    new THREE.Vector3(sx, sy, sz),
-  );
-
-/** Forme di base alte 1 m (le rocce larghe 1 m): tronco e chioma con vertex color. */
-function forme(): Record<string, THREE.BufferGeometry> {
-  const tronco = 0x7a4e2d;
-  const unisci = (parti: THREE.BufferGeometry[]): THREE.BufferGeometry =>
-    mergeGeometries(parti, false);
-  const chioma = (r: number, x: number, y: number, z: number, sy: number, c: number) =>
-    parte(new THREE.IcosahedronGeometry(r, 1), c, mat(x, y, z, 1, sy, 1));
-  const out: Record<string, THREE.BufferGeometry> = {};
-  out['albero0'] = unisci([
-    parte(new THREE.CylinderGeometry(0.03, 0.05, 0.65, 6), tronco, mat(0, 0.325, 0)),
-    chioma(0.3, 0, 0.78, 0, 0.85, 0x2f9e44),
-    chioma(0.2, 0.15, 0.62, 0.05, 0.8, 0x3fae3a),
-  ]);
-  out['albero1'] = unisci([
-    parte(new THREE.CylinderGeometry(0.03, 0.05, 0.5, 6), tronco, mat(0, 0.25, 0)),
-    parte(new THREE.ConeGeometry(0.28, 0.5, 7), 0x1f7a3a, mat(0, 0.55, 0)),
-    parte(new THREE.ConeGeometry(0.2, 0.4, 7), 0x2a8a3a, mat(0, 0.8, 0)),
-  ]);
-  out['albero2'] = unisci([
-    parte(new THREE.CylinderGeometry(0.035, 0.06, 0.6, 6), tronco, mat(0, 0.3, 0)),
-    chioma(0.36, 0, 0.78, 0, 0.55, 0x3fae3a),
-    chioma(0.22, -0.2, 0.7, 0.1, 0.6, 0x58b83a),
-    chioma(0.22, 0.2, 0.72, -0.1, 0.6, 0x2f9e44),
-  ]);
-  for (const v of [0, 1]) {
-    const parti: THREE.BufferGeometry[] = [
-      parte(new THREE.CylinderGeometry(0.02, 0.035, 0.8, 6), v ? 0x8a5a33 : tronco, mat(0, 0.4, 0)),
-    ];
-    const foglie = v ? 6 : 7;
-    for (let i = 0; i < foglie; i++) {
-      const a = (i / foglie) * Math.PI * 2;
-      const m = new THREE.Matrix4()
-        .makeRotationY(a)
-        .multiply(new THREE.Matrix4().makeTranslation(0.17, 0.85, 0))
-        .multiply(new THREE.Matrix4().makeRotationZ(-0.45))
-        .multiply(new THREE.Matrix4().makeScale(0.4, 0.025, 0.1));
-      parti.push(parte(new THREE.BoxGeometry(1, 1, 1), v ? 0x58b83a : 0x3fae3a, m));
-    }
-    out[`palma${v}`] = unisci(parti);
-  }
-  out['roccia0'] = unisci([
-    parte(new THREE.IcosahedronGeometry(0.5, 0), 0x8a8f98, mat(0, 0.25, 0, 1, 0.7, 1)),
-  ]);
-  out['roccia1'] = unisci([
-    parte(new THREE.DodecahedronGeometry(0.5, 0), 0x7b8088, mat(0, 0.25, 0, 1.2, 0.6, 0.9)),
-  ]);
-  return out;
-}
-
-function vegetazione(piante: readonly Piantina[]): THREE.InstancedMesh[] {
-  const geo = forme();
-  const material = new THREE.MeshLambertMaterial({ vertexColors: true });
-  const gruppi = new Map<string, Piantina[]>();
-  for (const p of piante) {
-    const key = `${p.tipo}${p.variante}`;
-    const lista = gruppi.get(key);
-    if (lista) lista.push(p);
-    else gruppi.set(key, [p]);
-  }
-  const m = new THREE.Matrix4();
-  const q = new THREE.Quaternion();
-  const up = new THREE.Vector3(0, 1, 0);
-  const pos = new THREE.Vector3();
-  const sc = new THREE.Vector3();
-  const col = new THREE.Color();
-  const meshes: THREE.InstancedMesh[] = [];
-  for (const [key, lista] of gruppi) {
-    const g = geo[key]!;
-    const mesh = new THREE.InstancedMesh(g, material, lista.length);
-    lista.forEach((p, i) => {
-      q.setFromAxisAngle(up, p.rotazione);
-      pos.set(p.x, QUOTA_SUOLO - (p.tipo === 'roccia' ? 0.1 : 0), p.z);
-      sc.set(p.altezza, p.altezza, p.altezza);
-      m.compose(pos, q, sc);
-      mesh.setMatrixAt(i, m);
-      const b = 0.85 + 0.3 * (((i * 53) % 10) / 10);
-      mesh.setColorAt(i, col.setRGB(b, b, b));
-    });
-    mesh.instanceMatrix.needsUpdate = true;
-    mesh.computeBoundingSphere();
-    meshes.push(mesh);
-  }
-  return meshes;
 }
 
 /** Piano finto oltre il bordo del mondo, con un buco rettangolare grande quanto il mondo. */
@@ -206,6 +104,74 @@ function suolo(rettangoli: readonly Rettangolo[]): THREE.Mesh {
   geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   geo.computeBoundingSphere();
   const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0x3d8a3a }));
+  mesh.frustumCulled = false;
+  return mesh;
+}
+
+/** Strisce piatte lungo i sentieri: un rettangolo per tratto e un disco a ogni punto intermedio. */
+function sentieri(lista: readonly (readonly Punto[])[]): THREE.Mesh {
+  const meta = LARGHEZZA_SENTIERO / 2;
+  const SEGMENTI_DISCO = 12;
+  const pos: number[] = [];
+  const tri = (ax: number, az: number, bx: number, bz: number, cx: number, cz: number): void => {
+    pos.push(ax, 0, az, bx, 0, bz, cx, 0, cz);
+  };
+  // visti dall'alto i tre vertici devono essere antiorari (normale verso l'alto)
+  const orienta = (
+    ax: number,
+    az: number,
+    bx: number,
+    bz: number,
+    cx: number,
+    cz: number,
+  ): void => {
+    const croce = (bx - ax) * (cz - az) - (bz - az) * (cx - ax);
+    if (croce < 0) tri(ax, az, bx, bz, cx, cz);
+    else tri(ax, az, cx, cz, bx, bz);
+  };
+  for (const s of lista) {
+    for (let i = 0; i + 1 < s.length; i++) {
+      const a = s[i]!;
+      const b = s[i + 1]!;
+      const len = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+      const nx = (-(b.z - a.z) / len) * meta;
+      const nz = ((b.x - a.x) / len) * meta;
+      orienta(a.x + nx, a.z + nz, a.x - nx, a.z - nz, b.x - nx, b.z - nz);
+      orienta(a.x + nx, a.z + nz, b.x - nx, b.z - nz, b.x + nx, b.z + nz);
+    }
+    for (let i = 1; i + 1 < s.length; i++) {
+      const c = s[i]!;
+      for (let k = 0; k < SEGMENTI_DISCO; k++) {
+        const t0 = (k / SEGMENTI_DISCO) * Math.PI * 2;
+        const t1 = ((k + 1) / SEGMENTI_DISCO) * Math.PI * 2;
+        orienta(
+          c.x,
+          c.z,
+          c.x + Math.cos(t0) * meta,
+          c.z + Math.sin(t0) * meta,
+          c.x + Math.cos(t1) * meta,
+          c.z + Math.sin(t1) * meta,
+        );
+      }
+    }
+  }
+  const n = pos.length / 3;
+  const normali = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) normali[i * 3 + 1] = 1;
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(normali, 3));
+  geo.computeBoundingSphere();
+  const mesh = new THREE.Mesh(
+    geo,
+    new THREE.MeshLambertMaterial({
+      color: COLORE_SENTIERO,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    }),
+  );
+  mesh.position.y = QUOTA_SENTIERO;
   mesh.frustumCulled = false;
   return mesh;
 }
@@ -290,6 +256,7 @@ export function createAmbiente(level: LevelData): Ambiente {
       m.needsUpdate = true;
     });
     group.add(terreno(esterno.limiti, MARGINE_PIANO));
+    if (esterno.sentieri.length > 0) group.add(sentieri(esterno.sentieri));
   } else {
     group.add(terreno(perimetro, 45));
   }
@@ -325,11 +292,27 @@ export function createAmbiente(level: LevelData): Ambiente {
   const colB = new THREE.Color(0x4fd0c0);
   const acquaMat = acqua.material as THREE.MeshStandardMaterial;
 
-  for (const m of vegetazione(disponiVegetazione(perimetro, ISTANZE))) group.add(m);
+  // Foresta vera (con collisioni) più la fascia solo visiva oltre i limiti; senza `esterno`, solo la
+  // fascia attorno alla palestra.
+  const piante = esterno
+    ? [
+        ...pianteDelLivello(level),
+        ...disponiVegetazione(
+          esterno.limiti,
+          ISTANZE_ORIZZONTE,
+          undefined,
+          FASCIA_MIN,
+          FASCIA_ORIZZONTE,
+        ),
+      ]
+    : disponiVegetazione(perimetro, ISTANZE);
+  const foresta = creaPiante(piante);
+  group.add(foresta.group);
 
   return {
     group,
     update(time, camera) {
+      foresta.update(camera);
       cielo.position.x = camera.x;
       cielo.position.z = camera.z;
       onde.offset.set(time * 0.02, time * 0.035);

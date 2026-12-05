@@ -320,3 +320,33 @@ describe('ostacoli che coprono il personaggio', () => {
     expect(occluders(cam, targets, [basso])).toEqual([3]);
   });
 });
+
+describe('tronchi sottili', () => {
+  const focus = { x: 0, y: 1.4, z: 0 };
+  // con yaw 0 la camera sta a +z: la scatola è a z = 3
+  const tronco = {
+    ...box(1, 'fisso', { x: -0.4, y: 0, z: 3 }, { x: 0.4, y: 12, z: 3.8 }),
+    sottile: true as const,
+  };
+  const roccia = box(2, 'fisso', { x: -0.4, y: 0, z: 3 }, { x: 0.4, y: 12, z: 3.8 });
+
+  it('un tronco sottile non accorcia la camera e non è un occlusore', () => {
+    expect(desiredDistance(focus, 0, 0, [tronco])).toBe(CAMERA_DISTANCE);
+    const targets = {
+      head: { x: 0, y: 1.7, z: 0 },
+      chest: { x: 0, y: 0.9, z: 0 },
+      feet: { x: 0, y: 0.1, z: 0 },
+    };
+    expect(occluders({ x: 0, y: 1.4, z: 4.5 }, targets, [tronco])).toEqual([]);
+  });
+
+  it('una roccia normale sì', () => {
+    expect(desiredDistance(focus, 0, 0, [roccia])).toBeLessThan(CAMERA_DISTANCE);
+    const targets = {
+      head: { x: 0, y: 1.7, z: 0 },
+      chest: { x: 0, y: 0.9, z: 0 },
+      feet: { x: 0, y: 0.1, z: 0 },
+    };
+    expect(occluders({ x: 0, y: 1.4, z: 4.5 }, targets, [roccia])).toEqual([2]);
+  });
+});
