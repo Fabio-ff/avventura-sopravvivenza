@@ -16,6 +16,8 @@ export interface Solid {
   max: Vec3;
   /** Tronco: blocca il personaggio ma non la vista (la camera e gli occlusori lo ignorano). */
   sottile?: true;
+  /** Non ha una mesh che possa sfumare (roccia dei confini e dei luoghi): la camera non può restarci dietro. */
+  opaco?: true;
 }
 
 /** Scatola da due angoli. */

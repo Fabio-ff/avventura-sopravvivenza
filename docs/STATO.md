@@ -98,6 +98,14 @@
   touch, salti sui gradoni da 0,8 m e sulla salita del campo di massi con i comandi veri, entrare nell'acqua bassa,
   camera sotto l'arco e nella scalinata incassata (pareti fino a 1,5 m), l'aspetto da vicino della roccia dei luoghi
   (negli screenshot fermi i colori dei lati sono spenti), fps sul tablet (laghetto e collina da est sono i punti pesanti).
+- Esterno esplorabile, Task 4, scelta di camera sulla roccia: le scatole senza una mesh che possa sfumare (confini,
+  rocce della foresta, scatole con `forma`) portano `opaco` su `Solid`. Con le spalle a una di esse, se nessuna
+  inclinazione arriva a `MIN_DISTANCE`, la camera non resta più dietro: si mette davanti, all'inclinazione che dà più
+  spazio (di norma la più alta), a distanza accorciata ma mai sotto 0,8 m. Se il personaggio è a meno di 0,8 m dalla
+  parete la camera finisce dentro la roccia (le facce viste da dentro non si disegnano: il personaggio si vede). I muri
+  della palestra, che sfumano, si comportano come prima. Disegno delle rocce: la distanza di spegnimento ora conta il
+  raggio vero del gruppo, non solo la zolla. `validateEsterno` rifiuta più di 20000 tra alberi e rocce e un'acqua
+  chiamata "fiume". Gli fps sul tablet restano da misurare.
 
 ## Prossimo passo
 - Prova sul tablet della palestra (touch, fps da annotare qui sotto) e momento per Filippo: prova i sei

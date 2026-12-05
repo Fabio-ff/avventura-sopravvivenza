@@ -205,6 +205,7 @@ export function solidiForesta(piante: readonly Piantina[], primoId: number = 100
       { x: p.x + m, y: y0 + alta, z: p.z + m },
     );
     if (p.tipo !== 'roccia') s.sottile = true;
+    else s.opaco = true;
     return s;
   });
 }

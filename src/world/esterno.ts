@@ -30,6 +30,11 @@ export interface Esterno {
 export const ID_SICUREZZA = 9001;
 export const ID_SUOLO = 9100;
 
+/** Massimo di alberi e rocce: oltre, gli id della foresta (da 100000) toccherebbero quelli dei confini (120000). */
+export const MAX_PIANTE = 20000;
+/** Nome riservato dell'acqua del grande fiume a sud, aggiunta da `validateEsterno`. */
+export const NOME_FIUME = 'fiume';
+
 const SPESSORE_SUOLO = 1;
 /** Quota del letto delle acque basse (si entra e si esce camminando: STEP_HEIGHT è 0,35). */
 export const QUOTA_LETTO = -0.3;
@@ -103,6 +108,9 @@ export function validateEsterno(raw: unknown, partenza: Vec3): Esterno {
   const seme = num(o.seme, 'Esterno: "seme"');
   const alberi = conteggio(o.alberi, 'alberi');
   const rocce = conteggio(o.rocce, 'rocce');
+  // gli id della foresta partono da 100000 e quelli delle piante dei confini da 120000
+  if (alberi + rocce > MAX_PIANTE)
+    throw new Error(`Esterno: alberi e rocce insieme non possono superare ${MAX_PIANTE}`);
   const radure = lista(o.radure, 'radure').map((r, i): Radura => {
     const p = punto(r, `Esterno: radura #${i}`);
     const raggio = num((r as Record<string, unknown>).raggio, `Esterno: radura #${i}: "raggio"`);
@@ -124,6 +132,8 @@ export function validateEsterno(raw: unknown, partenza: Vec3): Esterno {
     );
     if (!rettangoli.every((r) => contieneRett(limiti, r)))
       throw new Error(`Esterno: l'acqua "${nome}" esce dai limiti`);
+    if (nome === NOME_FIUME)
+      throw new Error(`Esterno: il nome "${NOME_FIUME}" è riservato al grande fiume generato`);
     // il letto a -0,3 m non deve toccare nemmeno il bordo della palestra (le sue lastre stanno a quota 0)
     if (rettangoli.some((r) => impronta.some((i) => tocca(r, i))))
       throw new Error(`Esterno: l'acqua "${nome}" tocca l'impronta della palestra`);
@@ -131,7 +141,7 @@ export function validateEsterno(raw: unknown, partenza: Vec3): Esterno {
   });
   const esterno: Esterno = { limiti, impronta, seme, alberi, rocce, radure, sentieri, acque };
   // il grande fiume a sud nasce dai confini: la sua acqua bassa buca il suolo come le altre acque
-  esterno.acque.push({ nome: 'fiume', rettangoli: rettangoliFiume(esterno) });
+  esterno.acque.push({ nome: NOME_FIUME, rettangoli: rettangoliFiume(esterno) });
   return esterno;
 }
 

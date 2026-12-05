@@ -428,3 +428,24 @@ describe('validazione delle acque', () => {
     expect(() => conAcqua({ minX: 40, maxX: 50, minZ: -50, maxZ: -40 })).not.toThrow();
   });
 });
+
+describe('limiti riservati', () => {
+  it('validateLevel rifiuta più di 20000 tra alberi e rocce', () => {
+    const conPiante = (alberi: number, rocce: number) =>
+      validateLevel({ ...levelJson, esterno: { ...levelJson.esterno, alberi, rocce } });
+    expect(() => conPiante(19000, 1000)).not.toThrow();
+    expect(() => conPiante(19000, 1001)).toThrow(/20000/);
+  });
+
+  it('validateLevel rifiuta un\'acqua chiamata "fiume"', () => {
+    expect(() =>
+      validateLevel({
+        ...levelJson,
+        esterno: {
+          ...levelJson.esterno,
+          acque: [{ nome: 'fiume', rettangoli: [{ minX: 40, maxX: 50, minZ: -50, maxZ: -40 }] }],
+        },
+      }),
+    ).toThrow(/fiume/);
+  });
+});

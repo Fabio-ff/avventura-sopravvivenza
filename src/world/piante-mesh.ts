@@ -10,11 +10,16 @@ const QUOTA_SUOLO = 0;
 /** Oltre questa distanza dalla camera (più mezza diagonale della zolla) la zolla non si disegna. */
 const DISTANZA_DISEGNO = 90;
 const MEZZA_DIAGONALE = (LATO_ZOLLA * Math.SQRT2) / 2;
-const LIMITE_DISEGNO = DISTANZA_DISEGNO + MEZZA_DIAGONALE;
 
 /** Vero se la zolla col centro in (cx, cz) può avere qualcosa a meno di 90 m dalla camera. */
-export function zollaInVista(cx: number, cz: number, camera: { x: number; z: number }): boolean {
-  return Math.hypot(cx - camera.x, cz - camera.z) <= LIMITE_DISEGNO;
+export function zollaInVista(
+  cx: number,
+  cz: number,
+  camera: { x: number; z: number },
+  /** Quanto il contenuto si estende oltre (cx, cz); di norma metà diagonale di una zolla. */
+  margine: number = MEZZA_DIAGONALE,
+): boolean {
+  return Math.hypot(cx - camera.x, cz - camera.z) <= DISTANZA_DISEGNO + margine;
 }
 
 export interface Piante {

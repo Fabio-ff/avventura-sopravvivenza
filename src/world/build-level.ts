@@ -216,8 +216,8 @@ function standsOnSlab(solids: readonly Solid[], p: Vec3): boolean {
 
 /** Le scatole del livello come `Solid` (min/max), nello stesso ordine. */
 export function toSolids(level: LevelData): Solid[] {
-  return level.scatole.map((b) =>
-    box(
+  return level.scatole.map((b) => {
+    const s = box(
       b.id,
       b.tipo,
       {
@@ -230,8 +230,11 @@ export function toSolids(level: LevelData): Solid[] {
         y: b.posizione.y + b.dimensioni.y / 2,
         z: b.posizione.z + b.dimensioni.z / 2,
       },
-    ),
-  );
+    );
+    // la roccia dei luoghi la disegna l'ambientazione, senza una mesh che possa sfumare
+    if (b.forma) s.opaco = true;
+    return s;
+  });
 }
 
 export interface BuiltLevel {

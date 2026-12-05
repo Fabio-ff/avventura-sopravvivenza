@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Canneto, Confini, TipoScatola } from './confini';
-import { centroZolla, zollaDi } from './foresta';
+import { zollaDi } from './foresta';
 import { zollaInVista } from './piante-mesh';
 import type { Solid } from './solids';
 
@@ -29,8 +29,17 @@ export interface ConfiniMesh {
 
 interface Zolla {
   mesh: THREE.Mesh;
+  /** Centro e raggio (in pianta) del contenuto vero, non della zolla: una scatola lunga 31 m sporge dalla zolla. */
   cx: number;
   cz: number;
+  raggio: number;
+}
+
+/** Zolla dalla geometria unita: centro e raggio dalla sfera che racchiude tutto. */
+function zollaDaMesh(mesh: THREE.Mesh): Zolla {
+  mesh.geometry.computeBoundingSphere();
+  const s = mesh.geometry.boundingSphere!;
+  return { mesh, cx: s.center.x, cz: s.center.z, raggio: s.radius };
 }
 
 /** Numero 0..1 stabile per un punto e un seme: due vertici nello stesso punto si spostano uguale. */
@@ -311,13 +320,12 @@ function scatole(
     if (lista) lista.push(...parti);
     else perZolla.set(chiave, parti);
   }
-  for (const [chiave, lista] of perZolla) {
+  for (const lista of perZolla.values()) {
     const geo = mergeGeometries(lista, false);
     for (const g of lista) g.dispose();
     const mesh = new THREE.Mesh(geo, materiale);
     group.add(mesh);
-    const c = centroZolla(chiave);
-    out.push({ mesh, cx: c.x, cz: c.z });
+    out.push(zollaDaMesh(mesh));
   }
 }
 
@@ -357,13 +365,12 @@ function canneti(
     else perZolla.set(chiave, parti);
   });
   stelo.dispose();
-  for (const [chiave, parti] of perZolla) {
+  for (const parti of perZolla.values()) {
     const geo = mergeGeometries(parti, false);
     for (const g of parti) g.dispose();
     const mesh = new THREE.Mesh(geo, materiale);
     group.add(mesh);
-    const c = centroZolla(chiave);
-    out.push({ mesh, cx: c.x, cz: c.z });
+    out.push(zollaDaMesh(mesh));
   }
 }
 
@@ -396,7 +403,7 @@ export function creaConfiniMesh(confini: Confini): ConfiniMesh {
     update(camera) {
       for (let i = 0; i < zolle.length; i++) {
         const z = zolle[i]!;
-        z.mesh.visible = zollaInVista(z.cx, z.cz, camera);
+        z.mesh.visible = zollaInVista(z.cx, z.cz, camera, z.raggio);
       }
     },
   };
@@ -430,7 +437,7 @@ export function creaLuoghiMesh(
     update(camera) {
       for (let i = 0; i < zolle.length; i++) {
         const z = zolle[i]!;
-        z.mesh.visible = zollaInVista(z.cx, z.cz, camera);
+        z.mesh.visible = zollaInVista(z.cx, z.cz, camera, z.raggio);
       }
     },
   };
