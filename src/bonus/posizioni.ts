@@ -17,6 +17,8 @@ const QUOTA_SOPRA_SUOLO = 1.0;
 const RAGGIO_SFERA = 0.3;
 const MARGINE_FIANCO = 0.6;
 const DISTANZA_SENTIERO = 2;
+/** Una sfera non sta vicino a un masso spingibile: si sposterebbe e la lascerebbe contro il fianco. */
+const DISTANZA_SPINGIBILI = 2;
 
 function distSegmento(px: number, pz: number, a: Punto, b: Punto): number {
   const dx = b.x - a.x;
@@ -73,7 +75,7 @@ export function generaSfere(level: LevelData, solids: readonly Solid[], totale =
   const celle = celleRaggiungibiliQuota(solids, limiti, level.partenza, SALTO_MINIMO);
   const radure = level.esterno?.radure ?? [];
   const sentieri = level.esterno?.sentieri ?? [];
-  const tetti = level.scatole.filter((b) => b.id < 9000 && b.tipo !== 'pericolo');
+  const tetti = level.scatole.filter((b) => b.id < 9000 && b.tipo === 'fisso');
   const r = rng((level.esterno?.seme ?? 1) ^ 0xb0b05);
 
   // rimescolata deterministica (Fisher-Yates) delle celle
@@ -109,11 +111,21 @@ export function generaSfere(level: LevelData, solids: readonly Solid[], totale =
     return true;
   };
 
+  const spingibili = solids.filter((s) => s.kind === 'spingibile');
+  const lontanoDaiMassi = (x: number, z: number): boolean =>
+    spingibili.every((s) => distScatola(s, x, z) >= DISTANZA_SPINGIBILI);
+
   const sfere: Sfera[] = [];
   const lontana = (x: number, z: number): boolean =>
     sfere.every((s) => Math.hypot(s.x - x, s.z - z) >= DISTANZA_MINIMA);
   const prova = (c: { x: number; y: number; z: number }): boolean => {
-    if (!lontana(c.x, c.z) || !inLuogo(c.x, c.y, c.z) || !libera(c.x, c.y, c.z)) return false;
+    if (
+      !lontana(c.x, c.z) ||
+      !lontanoDaiMassi(c.x, c.z) ||
+      !inLuogo(c.x, c.y, c.z) ||
+      !libera(c.x, c.y, c.z)
+    )
+      return false;
     sfere.push({
       x: c.x,
       y: c.y + QUOTA_SOPRA_SUOLO,

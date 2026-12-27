@@ -8,8 +8,8 @@ export const defaultPadSource: PadSource = () =>
     ? navigator.getGamepads()
     : [];
 
-/** Mappatura standard: A salta, B accovacciati. */
-export const B = { a: 0, b: 1 } as const;
+/** Mappatura standard: A salta, B accovacciati, Y usa il bonus, LB e RB scelgono il precedente e il successivo. */
+export const B = { a: 0, b: 1, y: 3, lb: 4, rb: 5 } as const;
 
 export function held(pad: Gamepad, i: number): boolean {
   const b = pad.buttons[i];
@@ -28,12 +28,20 @@ export function readPad(pad: Gamepad, dt: number): InputFrame {
     crouch: held(pad, B.b),
     lookX: look.x * PAD_LOOK_SPEED * dt,
     lookY: look.y * PAD_LOOK_SPEED * dt,
+    // i comandi del bonus sono a fronte di salita: li ricava `GamepadBackend`, che ricorda il passo prima
+    bonusDir: 0,
+    bonusTipo: 0,
+    bonusUsa: false,
   };
 }
 
 /** Gamepad interrogato a ogni lettura; se si scollega torna neutro, senza errori. */
 export class GamepadBackend implements InputBackend {
   readonly kind = 'gamepad' as const;
+
+  private prevPrec = false;
+  private prevSucc = false;
+  private prevUsa = false;
 
   constructor(private readonly getPads: PadSource = defaultPadSource) {}
 
@@ -45,10 +53,26 @@ export class GamepadBackend implements InputBackend {
       return neutralFrame();
     }
     const pad = pads.find((p) => p && p.connected !== false);
-    return pad ? readPad(pad, dt) : neutralFrame();
+    if (!pad) {
+      this.reset();
+      return neutralFrame();
+    }
+    const frame = readPad(pad, dt);
+    const prec = held(pad, B.lb);
+    const succ = held(pad, B.rb);
+    const usa = held(pad, B.y);
+    if (succ && !this.prevSucc) frame.bonusDir = 1;
+    else if (prec && !this.prevPrec) frame.bonusDir = -1;
+    frame.bonusUsa = usa && !this.prevUsa;
+    this.prevPrec = prec;
+    this.prevSucc = succ;
+    this.prevUsa = usa;
+    return frame;
   }
 
-  reset(): void {}
+  reset(): void {
+    this.prevPrec = this.prevSucc = this.prevUsa = false;
+  }
 
   dispose(): void {}
 }

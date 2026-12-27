@@ -25,4 +25,9 @@ describe('readUrlOptions', () => {
     expect(readUrlOptions('?pg=&level=').pg).toBeNull();
     expect(readUrlOptions('?pg=NINJA').pg).toBeNull();
   });
+  it('?bonus=tutti mette un bonus per tipo; altrimenti no', () => {
+    expect(readUrlOptions('?pg=golden&bonus=tutti').bonusTutti).toBe(true);
+    expect(readUrlOptions('').bonusTutti).toBe(false);
+    expect(readUrlOptions('?bonus=1').bonusTutti).toBe(false);
+  });
 });

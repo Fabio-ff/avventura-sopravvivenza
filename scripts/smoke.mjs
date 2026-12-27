@@ -119,6 +119,24 @@ async function run() {
   const after = await page.evaluate(() => document.body.dataset.pos);
   if (after === before) throw new Error(`il giocatore non si è mosso (data-pos=${after})`);
 
+  // Bonus: con ?bonus=tutti la collezione ha sei caselle piene; X usa il turbo e compare la barra del potere.
+  const bonus = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  bonus.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  bonus.on('pageerror', (e) => errors.push(String(e)));
+  await bonus.goto(`${BASE}?pg=golden&bonus=tutti`);
+  await bonus.waitForSelector('body[data-ready]', { timeout: 30_000 });
+  if ((await bonus.locator('.coll-casella').count()) !== 6)
+    throw new Error('bonus: attese 6 caselle');
+  if ((await bonus.locator('.coll-casella[data-conta="1"]').count()) !== 6)
+    throw new Error('bonus: con ?bonus=tutti ogni casella deve valere 1');
+  await bonus.keyboard.press('KeyX');
+  await bonus.waitForSelector('.coll-barra:not([hidden])', { timeout: 10_000 });
+  if ((await bonus.locator('.coll-casella[data-conta="0"]').count()) !== 1)
+    throw new Error('bonus: dopo X una casella deve avere la conta a 0');
+  await bonus.close();
+
   // Con ?pg=titano si carica il modello del Titano (non il segnaposto).
   const titano = await browser.newPage({ viewport: { width: 640, height: 360 } });
   titano.on('console', (m) => {

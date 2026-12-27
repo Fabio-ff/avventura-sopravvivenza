@@ -113,6 +113,16 @@
   fianchi). `raggiungibile.ts` ha `celleRaggiungibiliQuota` e `insiemeCelle`; `level.json` accetta `bonus` fissi
   (validati; una fissa fuori dalle celle raggiungibili fa fallire `generaSfere`). Mai provato a mano: niente,
   ancora non si vede nulla.
+- Bonus, Task 2 (branch `bonus/collezione`): sfere nel mondo (`SfereView`: una sfera emissiva per tipo, alone
+  additivo in un solo `Points`, lampo alla raccolta, nessuna luce vera), collezione in alto a destra sotto il
+  pulsante "Personaggi" (`HudCollezione`: sei caselle, scelta col bordo, "?" sulla sorpresa, barra del potere che
+  lampeggia negli ultimi 5 s, avviso di 1,5 s), comandi: tastiera `Z` / `1`-`6` / `X`, gamepad LB RB Y, touch "Usa";
+  tutti a fronte di salita (un solo campione). `?bonus=tutti` parte con un bonus per tipo. In `main.ts` si raccoglie
+  lungo lo spostamento di ogni passo; "Riprova!" interrompe il potere. L'uso fa partire solo barra e avviso (gli
+  effetti sono nei Task 3 e 4). Correzione al Task 1: i tetti candidati sono solo scatole `fisso` e le sfere stanno
+  ad almeno 2 m da un masso spingibile. Visto in uno screenshot Chromium headless (rendering software): sfere,
+  collezione, barra e avviso. Mai provato a mano: raccolta camminando, lampo e alone in movimento, tocco sulle
+  caselle e pulsante "Usa" su tablet, fps con le sfere, LB/RB/Y su un gamepad vero.
 
 ## Prossimo passo
 - Prova sul tablet della palestra (touch, fps da annotare qui sotto) e momento per Filippo: prova i sei

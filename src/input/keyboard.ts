@@ -13,9 +13,13 @@ export interface KeyMap {
   lookRight: string[];
   lookUp: string[];
   lookDown: string[];
+  bonusNext: string[];
+  bonusUse: string[];
 }
 
-/** WASD e frecce, Spazio salta, C accovacciati, Maiusc cammina, Q/E ruotano la visuale, R/F la alzano e abbassano. Usa KeyboardEvent.code. */
+const TASTI_TIPO = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6'];
+
+/** WASD e frecce, Spazio salta, C accovacciati, Maiusc cammina, Q/E ruotano la visuale, R/F la alzano e abbassano, Z sceglie il bonus successivo, 1-6 un bonus, X lo usa. Usa KeyboardEvent.code. */
 export const DEFAULT_KEY_MAP: KeyMap = {
   forward: ['KeyW', 'ArrowUp'],
   back: ['KeyS', 'ArrowDown'],
@@ -28,6 +32,8 @@ export const DEFAULT_KEY_MAP: KeyMap = {
   lookRight: ['KeyE'],
   lookUp: ['KeyR'],
   lookDown: ['KeyF'],
+  bonusNext: ['KeyZ'],
+  bonusUse: ['KeyX'],
 };
 
 /** Tastiera più mouse trascinato sul canvas per ruotare la camera. */
@@ -40,13 +46,17 @@ export class KeyboardBackend implements InputBackend {
   private lastY = 0;
   private lookX = 0;
   private lookY = 0;
+  /** Pressioni dei comandi del bonus non ancora consegnate: valgono per un solo campione. */
+  private pendDir: -1 | 0 | 1 = 0;
+  private pendTipo = 0;
+  private pendUsa = false;
   private element: HTMLElement | null = null;
 
   constructor(
     private readonly target: Window = window,
     private readonly map: KeyMap = DEFAULT_KEY_MAP,
   ) {
-    this.mapped = new Set(Object.values(map).flat());
+    this.mapped = new Set([...Object.values(map).flat(), ...TASTI_TIPO]);
     target.addEventListener('keydown', this.onKeyDown);
     target.addEventListener('keyup', this.onKeyUp);
     target.addEventListener('blur', this.onBlur);
@@ -80,7 +90,13 @@ export class KeyboardBackend implements InputBackend {
       crouch: this.any(this.map.crouch),
       lookX: this.lookX + key.x,
       lookY: this.lookY + key.y,
+      bonusDir: this.pendDir,
+      bonusTipo: this.pendTipo,
+      bonusUsa: this.pendUsa,
     };
+    this.pendDir = 0;
+    this.pendTipo = 0;
+    this.pendUsa = false;
     this.lookX = 0;
     this.lookY = 0;
     return frame;
@@ -91,6 +107,9 @@ export class KeyboardBackend implements InputBackend {
     this.dragPointer = null;
     this.lookX = 0;
     this.lookY = 0;
+    this.pendDir = 0;
+    this.pendTipo = 0;
+    this.pendUsa = false;
   }
 
   dispose(): void {
@@ -112,6 +131,12 @@ export class KeyboardBackend implements InputBackend {
   private readonly onKeyDown = (e: KeyboardEvent): void => {
     if (!this.mapped.has(e.code)) return;
     e.preventDefault();
+    // a fronte di salita: tenere premuto (autorepeat compreso) dà una sola pressione
+    if (!this.down.has(e.code)) {
+      if (this.map.bonusNext.includes(e.code)) this.pendDir = 1;
+      else if (this.map.bonusUse.includes(e.code)) this.pendUsa = true;
+      else if (TASTI_TIPO.includes(e.code)) this.pendTipo = TASTI_TIPO.indexOf(e.code) + 1;
+    }
     this.down.add(e.code);
   };
 

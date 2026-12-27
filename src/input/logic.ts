@@ -32,7 +32,18 @@ export function keyLook(
 }
 
 export function neutralFrame(): InputFrame {
-  return { moveX: 0, moveY: 0, walk: false, jump: false, crouch: false, lookX: 0, lookY: 0 };
+  return {
+    moveX: 0,
+    moveY: 0,
+    walk: false,
+    jump: false,
+    crouch: false,
+    lookX: 0,
+    lookY: 0,
+    bonusDir: 0,
+    bonusTipo: 0,
+    bonusUsa: false,
+  };
 }
 
 /** Zona morta radiale, riscalata perché la leva raggiunga comunque il modulo 1. */
@@ -62,6 +73,9 @@ export function mergeFrames(frames: readonly InputFrame[]): InputFrame {
     }
     out.jump ||= f.jump;
     out.crouch ||= f.crouch;
+    if (out.bonusDir === 0) out.bonusDir = f.bonusDir;
+    if (out.bonusTipo === 0) out.bonusTipo = f.bonusTipo;
+    out.bonusUsa ||= f.bonusUsa;
     out.lookX += f.lookX;
     out.lookY += f.lookY;
   }
@@ -69,7 +83,7 @@ export function mergeFrames(frames: readonly InputFrame[]): InputFrame {
 }
 
 export type TouchRole = 'joystick' | 'camera' | 'button';
-export type TouchButton = 'jump' | 'crouch';
+export type TouchButton = 'jump' | 'crouch' | 'usa';
 
 /**
  * Ruolo di un nuovo tocco: su un pulsante è un pulsante, altrimenti metà sinistra = joystick,
@@ -90,6 +104,8 @@ export class TouchTracker {
   private readonly buttons = new Map<number, TouchButton>();
   private lookX = 0;
   private lookY = 0;
+  /** Pressione di "Usa" non ancora consegnata: vale per un solo campione. */
+  private usaPending = false;
 
   constructor(private readonly radius = 60) {}
 
@@ -105,6 +121,7 @@ export class TouchTracker {
     const role = assignTouch(x, width, button !== null);
     if (role === 'button' && button) {
       this.buttons.set(id, button);
+      if (button === 'usa') this.usaPending = true;
       return role;
     }
     if (role === 'joystick' && !this.joy) {
@@ -143,6 +160,7 @@ export class TouchTracker {
     this.buttons.clear();
     this.lookX = 0;
     this.lookY = 0;
+    this.usaPending = false;
   }
 
   get joystickOrigin(): { x: number; y: number } | null {
@@ -176,7 +194,11 @@ export class TouchTracker {
       crouch: this.isPressed('crouch'),
       lookX: this.lookX,
       lookY: this.lookY,
+      bonusDir: 0,
+      bonusTipo: 0,
+      bonusUsa: this.usaPending,
     };
+    this.usaPending = false;
     this.lookX = 0;
     this.lookY = 0;
     return f;
