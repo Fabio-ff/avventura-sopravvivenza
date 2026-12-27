@@ -106,6 +106,13 @@
   della palestra, che sfumano, si comportano come prima. Disegno delle rocce: la distanza di spegnimento ora conta il
   raggio vero del gruppo, non solo la zolla. `validateEsterno` rifiuta più di 20000 tra alberi e rocce e un'acqua
   chiamata "fiume". Gli fps sul tablet restano da misurare.
+- Bonus, Task 1 (solo logica, nulla a schermo): `src/bonus/` con tipi, collezione (raccogli, scegli, usa un
+  potere alla volta, sorpresa con `rng` passato da fuori, tick, interrompi), sfere (raccolta lungo il segmento
+  percorso, ricomparsa a 90 s solo con il giocatore oltre 2 m) e `generaSfere` (40 dal seme, almeno 3 entro 30 m
+  dalla partenza, 20 m l'una dall'altra, celle raggiungibili con salto 1,0 m in radure, sentieri o tetti, 0,6 m dai
+  fianchi). `raggiungibile.ts` ha `celleRaggiungibiliQuota` e `insiemeCelle`; `level.json` accetta `bonus` fissi
+  (validati; una fissa fuori dalle celle raggiungibili fa fallire `generaSfere`). Mai provato a mano: niente,
+  ancora non si vede nulla.
 
 ## Prossimo passo
 - Prova sul tablet della palestra (touch, fps da annotare qui sotto) e momento per Filippo: prova i sei

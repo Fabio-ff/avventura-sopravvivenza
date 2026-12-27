@@ -123,6 +123,54 @@ export function celleRaggiungibili(
   return centri(m, limiti, (k) => avanti[k] === 1);
 }
 
+/** Come `celleRaggiungibili`, con in più la quota `y` della cella (la scatola più alta sul suo centro). */
+export function celleRaggiungibiliQuota(
+  solids: readonly Solid[],
+  limiti: Rettangolo,
+  partenza: Vec3,
+  salto: number,
+): { x: number; y: number; z: number }[] {
+  const m = costruisci(solids, limiti, partenza);
+  if (!m) return [];
+  const avanti = visita(m, salto, false);
+  const out: { x: number; y: number; z: number }[] = [];
+  const c = CELLA_RAGGIUNGIBILE;
+  for (let k = 0; k < m.nx * m.nz; k++) {
+    if (avanti[k] !== 1) continue;
+    const i = Math.floor(k / m.nz);
+    out.push({
+      x: limiti.minX + (i + 0.5) * c,
+      y: m.quota[k]!,
+      z: limiti.minZ + (k - i * m.nz + 0.5) * c,
+    });
+  }
+  return out;
+}
+
+/** Ricerca a tabella: il punto (x, z) cade in una delle celle date (da 0,5 m)? */
+export function insiemeCelle(
+  punti: readonly Punto[],
+  limiti: Rettangolo,
+): (x: number, z: number) => boolean {
+  const c = CELLA_RAGGIUNGIBILE;
+  const nx = Math.ceil((limiti.maxX - limiti.minX) / c);
+  const nz = Math.ceil((limiti.maxZ - limiti.minZ) / c);
+  const tabella = new Uint8Array(nx * nz);
+  const indice = (x: number, z: number): number => {
+    const i = Math.floor((x - limiti.minX) / c);
+    const j = Math.floor((z - limiti.minZ) / c);
+    return i < 0 || i >= nx || j < 0 || j >= nz ? -1 : i * nz + j;
+  };
+  for (const p of punti) {
+    const k = indice(p.x, p.z);
+    if (k >= 0) tabella[k] = 1;
+  }
+  return (x, z) => {
+    const k = indice(x, z);
+    return k >= 0 && tabella[k] === 1;
+  };
+}
+
 /**
  * Celle (centri) in cui si arriva da `partenza` e da cui non si torna a `partenza`, tenendo conto
  * solo di salti fino a `salto` metri. Le celle senza alcuna scatola sono vuoti: non si cammina lì
