@@ -1,0 +1,153 @@
+/* Collezione dei bonus: in alto a destra sotto fps e pulsante "Personaggi", lontana dai comandi touch. */
+.coll {
+  position: fixed;
+  top: calc(max(8px, env(safe-area-inset-top)) + 104px);
+  right: max(8px, env(safe-area-inset-right));
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  --casella: clamp(36px, 6.5vmin, 54px);
+}
+
+.coll-fila {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: rgba(0, 0, 0, 0.45);
+  border-radius: 12px;
+}
+
+.coll-casella {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--casella);
+  height: var(--casella);
+  padding: 0;
+  border: 3px solid rgba(255, 255, 255, 0.25);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff8, transparent 45%), var(--colore);
+  color: #fff;
+  font:
+    800 calc(var(--casella) * 0.42) / 1 system-ui,
+    sans-serif;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.coll-casella.vuota {
+  filter: grayscale(0.8) brightness(0.55);
+}
+
+.coll-casella.scelta {
+  border-color: #fff;
+  box-shadow: 0 0 0 2px #fff;
+}
+
+.coll-simbolo {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.55;
+}
+
+.coll-conta {
+  position: absolute;
+  right: -2px;
+  bottom: -4px;
+  min-width: 1.1em;
+  padding: 0 3px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.7);
+  font-size: calc(var(--casella) * 0.34);
+  text-align: center;
+}
+
+.coll-tasto {
+  position: absolute;
+  left: 1px;
+  top: -3px;
+  font-size: calc(var(--casella) * 0.26);
+  opacity: 0.8;
+}
+
+.coll-barra {
+  width: calc(var(--casella) * 6 + 28px);
+  box-sizing: border-box;
+  padding: 4px 8px 6px;
+  background: rgba(0, 0, 0, 0.55);
+  border-radius: 12px;
+  color: #fff;
+  font:
+    700 clamp(13px, 2.4vmin, 18px) / 1.2 system-ui,
+    sans-serif;
+}
+
+.coll-barra[hidden] {
+  display: none;
+}
+
+.coll-barra-testa {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 3px;
+}
+
+.coll-barra-pista {
+  height: 10px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.25);
+  overflow: hidden;
+}
+
+.coll-barra-riempi {
+  height: 100%;
+  background: var(--colore);
+}
+
+.coll-barra.lampeggia {
+  animation: coll-lampeggio 0.5s steps(2, jump-none) infinite;
+}
+
+@keyframes coll-lampeggio {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.coll-avviso {
+  position: fixed;
+  top: 16%;
+  left: 50%;
+  z-index: 25;
+  display: none;
+  transform: translateX(-50%);
+  padding: 4px 22px;
+  border-radius: 20px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font:
+    800 clamp(26px, 6vmin, 52px) / 1.2 system-ui,
+    sans-serif;
+  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.6);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.coll-avviso.on {
+  display: block;
+}
+
+/* Schermi stretti: caselle più piccole, la barra segue la loro larghezza. */
+@media (max-width: 560px) {
+  .coll {
+    --casella: 30px;
+  }
+}

@@ -58,6 +58,27 @@ describe('generaSfere sul livello vero', () => {
   });
 });
 
+describe('masso spingibile', () => {
+  it('nessuna sfera a meno di 2 m da una scatola spingibile', () => {
+    const s0 = sfere[0]!;
+    const masso = {
+      id: 5000,
+      kind: 'spingibile' as const,
+      min: { x: s0.x + 1.2, y: 0, z: s0.z - 0.5 },
+      max: { x: s0.x + 2.2, y: 1, z: s0.z + 0.5 },
+    };
+    const con = generaSfere(level, [...solids, masso]);
+    expect(con.length).toBeGreaterThan(0);
+    for (const s of con.slice(0, 40)) {
+      const d = Math.hypot(
+        Math.max(masso.min.x - s.x, 0, s.x - masso.max.x),
+        Math.max(masso.min.z - s.z, 0, s.z - masso.max.z),
+      );
+      expect(d).toBeGreaterThanOrEqual(2);
+    }
+  });
+});
+
 describe('sfere fisse', () => {
   const conFissa = (x: number, z: number): LevelData => ({
     ...level,

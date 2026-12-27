@@ -222,3 +222,88 @@ describe('tasti di camera', () => {
     expect(kb.sample(0.1).lookX).toBe(0);
   });
 });
+
+describe('comandi del bonus', () => {
+  const tasto = (w: Window, type: 'keydown' | 'keyup', code: string): void => {
+    w.dispatchEvent(Object.assign(new Event(type), { code, preventDefault: () => {} }));
+  };
+
+  it('Z, X e 3 danno un solo campione vero anche se tenuti premuti', () => {
+    const w = fakeWindow();
+    const kb = new KeyboardBackend(w);
+    tasto(w, 'keydown', 'KeyZ');
+    tasto(w, 'keydown', 'KeyX');
+    tasto(w, 'keydown', 'Digit3');
+    const f = kb.sample();
+    expect(f.bonusDir).toBe(1);
+    expect(f.bonusUsa).toBe(true);
+    expect(f.bonusTipo).toBe(3);
+    // autorepeat del sistema: altri keydown senza keyup
+    tasto(w, 'keydown', 'KeyZ');
+    tasto(w, 'keydown', 'KeyX');
+    tasto(w, 'keydown', 'Digit3');
+    const g = kb.sample();
+    expect(g.bonusDir).toBe(0);
+    expect(g.bonusUsa).toBe(false);
+    expect(g.bonusTipo).toBe(0);
+    // rilasciato e premuto di nuovo: un altro campione
+    tasto(w, 'keyup', 'KeyX');
+    tasto(w, 'keydown', 'KeyX');
+    expect(kb.sample().bonusUsa).toBe(true);
+    kb.dispose();
+  });
+
+  it('una pressione fra due letture non si perde e blur la scarta', () => {
+    const w = fakeWindow();
+    const kb = new KeyboardBackend(w);
+    tasto(w, 'keydown', 'KeyX');
+    tasto(w, 'keyup', 'KeyX');
+    expect(kb.sample().bonusUsa).toBe(true);
+    tasto(w, 'keydown', 'KeyX');
+    w.dispatchEvent(new Event('blur'));
+    expect(kb.sample()).toEqual(neutralFrame());
+    kb.dispose();
+  });
+
+  it('gamepad: RB successivo, LB precedente, Y usa, ognuno una volta alla pressione', () => {
+    let premuti: number[] = [];
+    const pad = (): Gamepad =>
+      ({
+        connected: true,
+        index: 0,
+        axes: [0, 0, 0, 0],
+        buttons: [0, 1, 2, 3, 4, 5].map((i) => ({ pressed: premuti.includes(i), value: 0 })),
+      }) as unknown as Gamepad;
+    const gp = new GamepadBackend(() => [pad()]);
+    expect(gp.sample(0.016).bonusDir).toBe(0);
+    premuti = [5, 3];
+    const f = gp.sample(0.016);
+    expect(f.bonusDir).toBe(1);
+    expect(f.bonusUsa).toBe(true);
+    const g = gp.sample(0.016);
+    expect(g.bonusDir).toBe(0);
+    expect(g.bonusUsa).toBe(false);
+    premuti = [4];
+    expect(gp.sample(0.016).bonusDir).toBe(-1);
+    expect(gp.sample(0.016).bonusDir).toBe(0);
+  });
+
+  it('touch: "Usa" dà un solo campione, anche se il dito resta giù', () => {
+    const t = new TouchTracker(60);
+    expect(t.down(1, 900, 900, W, 'usa')).toBe('button');
+    expect(t.sample().bonusUsa).toBe(true);
+    expect(t.sample().bonusUsa).toBe(false);
+    t.up(1);
+    t.down(2, 900, 900, W, 'usa');
+    expect(t.sample().bonusUsa).toBe(true);
+  });
+
+  it('la fusione prende il primo comando e unisce "usa"', () => {
+    const a = { ...neutralFrame(), bonusDir: -1 as const, bonusTipo: 2 };
+    const b = { ...neutralFrame(), bonusDir: 1 as const, bonusTipo: 5, bonusUsa: true };
+    const m = mergeFrames([a, b]);
+    expect(m.bonusDir).toBe(-1);
+    expect(m.bonusTipo).toBe(2);
+    expect(m.bonusUsa).toBe(true);
+  });
+});

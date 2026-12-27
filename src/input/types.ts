@@ -14,6 +14,12 @@ export interface InputFrame {
   lookX: number;
   /** Rotazione verticale della camera in radianti, accumulata dall'ultima lettura. */
   lookY: number;
+  /** Bonus: scelta del successivo (1) o del precedente (-1). Vero per un solo campione, alla pressione. */
+  bonusDir: -1 | 0 | 1;
+  /** Bonus: scelta diretta di un tipo, da 1 a 6 (0 = nessuno). Un solo campione, alla pressione. */
+  bonusTipo: number;
+  /** Bonus: usa quello scelto. Vero per un solo campione, alla pressione. */
+  bonusUsa: boolean;
 }
 
 export type BackendKind = 'keyboard' | 'gamepad' | 'touch';

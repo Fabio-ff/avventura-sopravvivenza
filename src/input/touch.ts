@@ -3,6 +3,7 @@ import type { InputBackend, InputFrame } from './types';
 import './touch.css';
 
 const BUTTONS: { name: TouchButton; label: string }[] = [
+  { name: 'usa', label: 'Usa' },
   { name: 'crouch', label: 'Giù' },
   { name: 'jump', label: 'Salta' },
 ];

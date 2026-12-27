@@ -8,9 +8,22 @@ import {
   updateCameraAngles,
   type OcclusionTargets,
 } from './camera/follow-camera';
+import {
+  createCollezione,
+  interrompi,
+  raccogli,
+  scegli,
+  scegliTipo,
+  tickCollezione,
+  usa,
+} from './bonus/collezione';
+import { generaSfere } from './bonus/posizioni';
+import { raccogliLungo, tickSfere, type Sfera } from './bonus/sfere';
+import { NOMI, ORDINE_TIPI } from './bonus/tipi';
 import { InputManager } from './input/input-manager';
 import { JumpLatch } from './input/jump-latch';
 import levelJson from './missions/palestra/level.json';
+import { HudCollezione } from './hud/collezione';
 import { Hud } from './hud/hud';
 import {
   applyKnockback,
@@ -30,6 +43,7 @@ import {
 import { profileFor } from './player/profiles';
 import { OcclusionFader } from './render/occlusion-fade';
 import { PlayerView } from './render/player-view';
+import { SfereView } from './render/sfere-view';
 import { showCharacterMenu, showMenuButton } from './ui/character-menu';
 import { FpsCounter } from './ui/debug-overlay';
 import { screenFor } from './ui/menu-logic';
@@ -91,6 +105,13 @@ async function start(): Promise<void> {
   );
   let tempo = 0;
 
+  // Bonus: sfere nel mondo (posizioni dal seme del livello) e collezione, che dura tutta la partita.
+  const sfere = generaSfere(levelData, level.solids);
+  const sfereView = new SfereView(sfere);
+  scene.add(sfereView.group);
+  const collezione = createCollezione();
+  if (options.bonusTutti) for (const tipo of ORDINE_TIPI) raccogli(collezione, tipo);
+
   const player = createPlayer(level.start);
   // Alla partenza si guarda verso il percorso (-z), non verso la camera.
   player.facing = Math.PI;
@@ -111,6 +132,7 @@ async function start(): Promise<void> {
 
   const lives = createLives(profile.vite);
   const hud = new Hud(document.body, profile.nome, profile.vite);
+  const hudCollezione = new HudCollezione(document.body, (tipo) => scegliTipo(collezione, tipo));
 
   const counter = options.showFps ? new FpsCounter(document.body) : null;
 
@@ -131,6 +153,8 @@ async function start(): Promise<void> {
   // Oggetti riusati a ogni passo, per non allocare nei percorsi caldi.
   const stepInput: PlayerInput = { moveX: 0, moveY: 0, walk: false, jump: false, crouch: false };
   const origin = { x: 0, y: 0, z: 0 };
+  const prima = { x: 0, y: 0, z: 0 };
+  const prese: Sfera[] = [];
   // Scatole vicine al giocatore: ricalcolate a ogni passo fisso, nessuna allocazione.
   const griglia = createGriglia(level.fissi);
   const vicine: Solid[] = [];
@@ -149,6 +173,19 @@ async function start(): Promise<void> {
       dt,
     );
 
+    // comandi del bonus: una sola pressione per campione; "usa" non fa nulla se un potere è attivo
+    if (frame.bonusDir !== 0) scegli(collezione, frame.bonusDir);
+    if (frame.bonusTipo >= 1 && frame.bonusTipo <= ORDINE_TIPI.length)
+      scegliTipo(collezione, ORDINE_TIPI[frame.bonusTipo - 1]!);
+    if (frame.bonusUsa) {
+      const uso = usa(collezione, Math.random);
+      if (uso.esito === 'occupato') hudCollezione.avviso('Aspetta che finisca!');
+      else if (uso.esito === 'attivato')
+        hudCollezione.avviso(
+          uso.daSorpresa ? `Sorpresa: ${NOMI[uso.tipo]}!` : `${NOMI[uso.tipo]}!`,
+        );
+    }
+
     const stepped = consumeSteps(accumulator, dt);
     accumulator = stepped.accumulator;
     for (let i = 0; i < stepped.steps; i++) {
@@ -164,6 +201,9 @@ async function start(): Promise<void> {
       stepInput.crouch = !defeated && frame.crouch;
       stepInput.jump = !frozen && jumpLatch.value();
       solidiVicini(griglia, level.mobili, player.position, vicine);
+      prima.x = player.position.x;
+      prima.y = player.position.y;
+      prima.z = player.position.z;
       const events = stepPlayer(
         player,
         stepInput,
@@ -173,6 +213,15 @@ async function start(): Promise<void> {
         FIXED_STEP,
       );
       jumpLatch.consume();
+      // raccolta lungo lo spostamento del passo (vale anche passando veloci), prima di un eventuale rientro
+      const n = raccogliLungo(sfere, prima, player.position, prese);
+      for (let k = 0; k < n; k++) {
+        raccogli(collezione, prese[k]!.tipo);
+        sfereView.lampo(prese[k]!, tempo);
+        hudCollezione.avviso(`${NOMI[prese[k]!.tipo]}!`);
+      }
+      tickSfere(sfere, FIXED_STEP, player.position);
+      tickCollezione(collezione, FIXED_STEP);
       for (const event of events) {
         if (event.type === 'colpito') {
           if (registerHit(lives) === null) continue;
@@ -190,6 +239,7 @@ async function start(): Promise<void> {
       if (tickLives(lives, FIXED_STEP) === 'ripartenza') {
         // ripartenza: partenza, masso e spingibili al loro posto, trappola al tempo zero
         level.reset();
+        interrompi(collezione);
         simTime = 0;
         teleport(player, level.start, level.solids);
         player.facing = Math.PI;
@@ -202,6 +252,8 @@ async function start(): Promise<void> {
     solidiVicini(griglia, level.mobili, player.position, vicine);
     hud.setLives(lives.vite);
     hud.setDefeat(lives.phase === 'sconfitto');
+    hudCollezione.aggiorna(collezione, dt);
+    sfereView.aggiorna(sfere, tempo);
     view.setBlinkHidden(blinkHidden(lives.invuln));
     level.sync();
     view.update(player, vicine, dt);

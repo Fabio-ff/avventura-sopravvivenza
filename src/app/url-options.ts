@@ -11,6 +11,8 @@ export interface UrlOptions {
   pg: (typeof PG_IDS)[number] | null;
   /** `?level=`: livello; un valore sconosciuto vale palestra. */
   level: (typeof LEVEL_IDS)[number];
+  /** `?bonus=tutti`: si parte con un bonus per tipo nella collezione. */
+  bonusTutti: boolean;
 }
 
 function pick<T extends string, F>(
@@ -27,5 +29,6 @@ export function readUrlOptions(search: string): UrlOptions {
     showFps: params.get('fps') !== '0',
     pg: pick(params.get('pg'), PG_IDS, null),
     level: pick(params.get('level'), LEVEL_IDS, 'palestra'),
+    bonusTutti: params.get('bonus') === 'tutti',
   };
 }
