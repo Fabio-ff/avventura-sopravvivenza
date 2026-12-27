@@ -111,7 +111,7 @@
 - Prova sul tablet della palestra (touch, fps da annotare qui sotto) e momento per Filippo: prova i sei
   personaggi dal menu e decide salti e velocità (`src/missions/characters.json`).
 - Poi piano della fase 2.
-- Restano Golden tinto: Golem e Vichinga (servono i modelli Tripo, in posa a T e con le gambe visibili).
+- La Vichinga usa il suo modello Tripo (`characters/vichinga.glb`) e tiene in mano la mazza chiodata (`props/mazza-vichinga.glb`); la clip "stai in piedi" parte da terra, per questo l'idle usa solo il tratto 2,6-5 s. Resta Golden tinto solo il Golem (serve il modello Tripo). La clip di attacco con la mazza è nel file ma non è mappata (lo sfondamento non esiste ancora).
 - Da decidere con Fabio: Golem e Titano hanno lo stesso ritratto nel menu; il masso della palestra si aggira
   (varchi da 3 m, masso da 1 m): farne un vero cancello?
 - Ambientazione da rifinire: palme in codice grezze, erba che si ripete ogni 2 m, tempio all'orizzonte

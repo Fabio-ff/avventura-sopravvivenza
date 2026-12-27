@@ -131,8 +131,8 @@ async function run() {
   if (readyTitano !== 'titano')
     throw new Error(`?pg=titano: data-ready=${readyTitano}, atteso titano`);
 
-  // Con ?pg=ninja e ?pg=mago si carica il modello proprio (non quello di Golden né il segnaposto).
-  for (const id of ['ninja', 'mago']) {
+  // Con ?pg=ninja, ?pg=mago e ?pg=vichinga si carica il modello proprio (non quello di Golden né il segnaposto).
+  for (const id of ['ninja', 'mago', 'vichinga']) {
     const altro = await browser.newPage({ viewport: { width: 640, height: 360 } });
     altro.on('console', (m) => {
       if (m.type() === 'error') errors.push(m.text());
@@ -142,9 +142,9 @@ async function run() {
     await altro.waitForSelector('body[data-ready]', { timeout: 30_000 });
     const readyAltro = await altro.evaluate(() => document.body.dataset.ready);
     if (readyAltro !== id) throw new Error(`?pg=${id}: data-ready=${readyAltro}, atteso ${id}`);
-    // Solo il Mago tiene in mano il bastone.
+    // Il Mago (bastone) e la Vichinga (mazza) tengono un oggetto in mano.
     const accessorio = await altro.evaluate(() => document.body.dataset.accessorio ?? null);
-    const atteso = id === 'mago' ? 'bastone' : null;
+    const atteso = id === 'mago' || id === 'vichinga' ? 'bastone' : null;
     if (accessorio !== atteso)
       throw new Error(`?pg=${id}: data-accessorio=${accessorio}, atteso ${atteso}`);
     await altro.close();

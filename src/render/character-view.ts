@@ -97,7 +97,10 @@ export class CharacterView {
       const key = `${spec.nome}|${spec.inizio ?? ''}|${spec.fine ?? ''}`;
       let action = byKey.get(key);
       if (!action) {
-        if (sulPosto && hips && LOOPING_CLIPS.has(logical)) clip = clipSulPosto(clip, hips);
+        // una posa ferma presa da una clip che cammina (velocità 0) va tenuta sul posto come le clip in ciclo
+        const posaFerma = logical === 'crouch' && spec.velocita === 0;
+        if (sulPosto && hips && (LOOPING_CLIPS.has(logical) || posaFerma))
+          clip = clipSulPosto(clip, hips);
         if (spec.inizio !== undefined || spec.fine !== undefined) {
           clip = AnimationUtils.subclip(
             clip,

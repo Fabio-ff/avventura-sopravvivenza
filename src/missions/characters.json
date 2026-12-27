@@ -154,7 +154,59 @@
     "canPush": false,
     "canReveal": false,
     "canSmash": true,
-    "colore": "#f57c00"
+    "colore": null,
+    "modello": "characters/vichinga.glb",
+    "sulPosto": true,
+    "accessorio": {
+      "modello": "props/mazza-vichinga.glb",
+      "osso": "mixamorig:RightHand",
+      "lunghezza": 0.65,
+      "posizione": [0.144, 0.083, -0.228],
+      "rotazione": [89.2, -31.5, -26.5]
+    },
+    "clip": {
+      "idle": {
+        "nome": "stai in piedi",
+        "velocita": 1,
+        "inizio": 2.6,
+        "fine": 5
+      },
+      "run": {
+        "nome": "run",
+        "velocita": 1.67
+      },
+      "walk": {
+        "nome": "walk",
+        "velocita": 2.17
+      },
+      "jump": {
+        "nome": "jump",
+        "velocita": 0.8,
+        "inizio": 0,
+        "fine": 0.27
+      },
+      "fall": {
+        "nome": "jump",
+        "velocita": 1,
+        "inizio": 0,
+        "fine": 0.27
+      },
+      "hit": {
+        "nome": "cadi all'indietro colpito accusando un colpo",
+        "velocita": 1.5,
+        "inizio": 0.7,
+        "fine": 1.2
+      },
+      "crouch": {
+        "nome": "cammina accovacciato",
+        "velocita": 0,
+        "inizio": 1
+      },
+      "crouchWalk": {
+        "nome": "cammina accovacciato",
+        "velocita": 2
+      }
+    }
   },
   {
     "id": "titano",
