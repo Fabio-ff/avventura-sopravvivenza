@@ -62,11 +62,14 @@ Nella collezione la sorpresa resta una casella verde con il "?". Si scopre cosa 
 - **Rientro da posti irraggiungibili:** con il volo o con il super salto (il Ninja arriva a 4 m) si può
   arrivare dove poi non si riesce a scendere, per esempio in cima alla parete di roccia o su un masso alto del
   fiume. Regola: quando un potere di movimento finisce e il personaggio tocca terra, se la sua cella non è tra
-  quelle raggiungibili dalla partenza con il salto normale (`celleRaggiungibili` di `raggiungibile.ts`, salto
-  1,0 m, calcolato una volta al caricamento), il personaggio torna all'ultima posizione a terra che era in una
-  cella raggiungibile. Non perde vite. Quella posizione si aggiorna a ogni passo in cui il personaggio è a terra
-  in una cella raggiungibile. Il controllo vale a ogni passo a terra senza un potere di movimento attivo, quindi
-  scatta anche se l'atterraggio arriva più tardi. Mentre il potere dura si può restare lassù.
+  quelle raggiungibili dalla partenza con il **salto normale del personaggio** (`celleRaggiungibili` di
+  `raggiungibile.ts`, con il `salto` del profilo, calcolato al caricamento e a ogni cambio di personaggio), il
+  personaggio torna all'ultima posizione a terra che era in una cella raggiungibile. Non perde vite. Quella
+  posizione si aggiorna a ogni passo in cui il personaggio è a terra in una cella raggiungibile. Il controllo
+  si **arma** quando un potere di movimento (turbo, super salto, volo) finisce. Vale a ogni passo a terra, così
+  scatta anche se l'atterraggio arriva più tardi, e si **disarma** appena il personaggio tocca una cella
+  raggiungibile. Senza poteri non scatta mai: le abilità dei personaggi restano come sono. Mentre il potere
+  dura si può restare lassù.
 - **Raccolta:** vale se il cilindro del personaggio tocca la sfera. Con turbo e volo deve funzionare anche
   passando veloci: fra due passi va controllato il segmento percorso, non solo la posizione.
 
@@ -89,7 +92,7 @@ sopra si disegnano i puntini dei bonus e la freccia. Niente seconda telecamera.
 
 - **Posizioni:** generate dal **seme del livello**, come la foresta. I candidati stanno su radure, sentieri,
   luoghi e tetti raggiungibili delle scatole fisse (collina, rovine). Ogni sfera deve stare in una cella di
-  `celleRaggiungibili` (salto 1,0 m), fuori da ogni scatola, a 1,0 m sopra la quota della cella (sul tetto, se la cella è il tetto di una scatola), e a **almeno 20 m** dalle
+  `celleRaggiungibili` con salto 1,0 m (il salto più basso, del Golem), fuori da ogni scatola, a 1,0 m sopra la quota della cella (sul tetto, se la cella è il tetto di una scatola), e a **almeno 20 m** dalle
   altre. Totale circa **40**, più eventuali sfere fisse scritte a mano in `level.json` (campo facoltativo
   `bonus: [{ x, y, z, tipo }]`). Le sfere fisse non devono rispettare la distanza minima, ma un test controlla
   che stiano in una cella raggiungibile.
