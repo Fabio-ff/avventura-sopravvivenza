@@ -1,5 +1,6 @@
 // Dal file del livello alle scatole di collisione e alle mesh. La validazione è pura.
 import * as THREE from 'three';
+import { ORDINE_TIPI, type TipoBonus } from '../bonus/tipi';
 import { generaConfini, type Confini } from './confini';
 import { disponiForesta, solidiForesta } from './foresta';
 import { muriDiSicurezza, solidiSuolo, validateEsterno, type Esterno } from './esterno';
@@ -41,6 +42,15 @@ export interface LevelData {
   scatole: LevelBox[];
   /** Facoltativo: limiti del mondo, suolo solido e foresta fuori dalla palestra. */
   esterno?: Esterno;
+  /** Facoltativo: sfere bonus fisse, in più di quelle generate dal seme. */
+  bonus?: BonusFisso[];
+}
+
+export interface BonusFisso {
+  x: number;
+  y: number;
+  z: number;
+  tipo: TipoBonus;
 }
 
 const KINDS: readonly SolidKind[] = ['fisso', 'spingibile', 'pericolo'];
@@ -54,6 +64,18 @@ function vec(v: unknown, ctx: string): Vec3 {
       throw new Error(`${ctx}: il campo "${k}" non è un numero`);
   }
   return { x: o.x as number, y: o.y as number, z: o.z as number };
+}
+
+function validateBonus(raw: unknown): BonusFisso[] {
+  if (!Array.isArray(raw)) throw new Error('Livello: "bonus" deve essere una lista');
+  return raw.map((item: unknown, i): BonusFisso => {
+    const ctx = `Bonus #${i}`;
+    const p = vec(item, ctx);
+    const tipo = (item as Record<string, unknown>).tipo;
+    if (typeof tipo !== 'string' || !ORDINE_TIPI.includes(tipo as TipoBonus))
+      throw new Error(`${ctx}: il tipo "${String(tipo)}" non esiste`);
+    return { ...p, tipo: tipo as TipoBonus };
+  });
 }
 
 /** Valida a mano il JSON del livello; errore chiaro in italiano se qualcosa non va. */
@@ -112,6 +134,7 @@ export function validateLevel(raw: unknown): LevelData {
     return out;
   });
   const level: LevelData = { partenza, scatole };
+  if (root.bonus !== undefined) level.bonus = validateBonus(root.bonus);
   if (root.esterno !== undefined) level.esterno = validateEsterno(root.esterno, partenza);
   // la roccia la disegna l'ambientazione dell'esterno: senza `esterno`, o dentro la palestra, la scatola sparirebbe
   for (const b of scatole) {
