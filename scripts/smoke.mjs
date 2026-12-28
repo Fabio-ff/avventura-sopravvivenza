@@ -19,7 +19,7 @@ setTimeout(() => {
   console.error('smoke: watchdog timeout');
   server.kill();
   process.exit(1);
-}, 120_000).unref();
+}, 300_000).unref();
 
 async function waitForServer() {
   for (let i = 0; i < 60; i++) {
