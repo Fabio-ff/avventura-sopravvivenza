@@ -65,6 +65,9 @@ export function viewParamsFor(
       return { state: 'run', timeScale: 1, squash: 1 };
     case 'salta':
       return { state: 'jump', timeScale: 1, squash: 1 };
+    case 'vola':
+      // in volo il corpo resta in posa di riposo
+      return { state: 'idle', timeScale: 1, squash: 1 };
     case 'cade':
       return { state: 'fall', timeScale: 1, squash: 1 };
     case 'colpito':

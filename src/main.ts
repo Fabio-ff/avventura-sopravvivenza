@@ -28,10 +28,19 @@ import { Hud } from './hud/hud';
 import {
   applyKnockback,
   createPlayer,
+  POTERI_NORMALI,
   stepPlayer,
   teleport,
   type PlayerInput,
+  type Poteri,
 } from './player/controller';
+import {
+  aggiornaRientro,
+  armaRientro,
+  azzeraRientro,
+  createRientro,
+  rientraSenzaDanno,
+} from './player/rientro';
 import { blinkHidden, createLives, registerHit, tickLives } from './player/lives';
 import {
   armInputGate,
@@ -48,10 +57,17 @@ import { showCharacterMenu, showMenuButton } from './ui/character-menu';
 import { FpsCounter } from './ui/debug-overlay';
 import { screenFor } from './ui/menu-logic';
 import { createAmbiente } from './world/ambiente';
-import { buildLevel, validateLevel, type BuiltLevel, type LevelData } from './world/build-level';
+import {
+  buildLevel,
+  perimetroLivello,
+  validateLevel,
+  type BuiltLevel,
+  type LevelData,
+} from './world/build-level';
 import { createGriglia, solidiVicini } from './world/griglia';
 import { applyTextures, loadLevelTextures } from './world/materiali';
 import { knockOrigin } from './world/movers';
+import { celleRaggiungibiliQuota, insiemeCelle } from './world/raggiungibile';
 import type { Solid } from './world/solids';
 
 /** Ogni quanti secondi si aggiorna `body[data-pos]` (per lo smoke). */
@@ -155,6 +171,14 @@ async function start(): Promise<void> {
   const origin = { x: 0, y: 0, z: 0 };
   const prima = { x: 0, y: 0, z: 0 };
   const prese: Sfera[] = [];
+  // Poteri di movimento (turbo, super salto, volo) e rientro dai posti che col salto normale non si raggiungono.
+  const poteri: Poteri = { ...POTERI_NORMALI };
+  const limitiMondo = levelData.esterno?.limiti ?? perimetroLivello(levelData);
+  const raggiungibile = insiemeCelle(
+    celleRaggiungibiliQuota(level.solids, limitiMondo, levelData.partenza, profile.salto),
+    limitiMondo,
+  );
+  const rientro = createRientro(level.start);
   // Scatole vicine al giocatore: ricalcolate a ogni passo fisso, nessuna allocazione.
   const griglia = createGriglia(level.fissi);
   const vicine: Solid[] = [];
@@ -211,8 +235,11 @@ async function start(): Promise<void> {
         profile,
         vicine,
         FIXED_STEP,
+        undefined,
+        poteri,
       );
       jumpLatch.consume();
+      if (poteri.discesa && player.grounded) poteri.discesa = false;
       // raccolta lungo lo spostamento del passo (vale anche passando veloci), prima di un eventuale rientro
       const n = raccogliLungo(sfere, prima, player.position, prese);
       for (let k = 0; k < n; k++) {
@@ -221,7 +248,23 @@ async function start(): Promise<void> {
         hudCollezione.avviso(`${NOMI[prese[k]!.tipo]}!`);
       }
       tickSfere(sfere, FIXED_STEP, player.position);
-      tickCollezione(collezione, FIXED_STEP);
+      const finito = tickCollezione(collezione, FIXED_STEP);
+      if (finito === 'turbo' || finito === 'salto' || finito === 'volo') armaRientro(rientro);
+      if (finito === 'volo') poteri.discesa = !player.grounded;
+      const att = collezione.attivo?.tipo;
+      poteri.velocita = att === 'turbo' ? 2 : 1;
+      poteri.salto = att === 'salto' ? 2 : 1;
+      poteri.vola = att === 'volo';
+      const indietro = aggiornaRientro(
+        rientro,
+        player,
+        raggiungibile,
+        att === 'turbo' || att === 'salto' || att === 'volo',
+      );
+      if (indietro) {
+        teleport(player, indietro, level.solids);
+        followCamera.snap();
+      }
       for (const event of events) {
         if (event.type === 'colpito') {
           if (registerHit(lives) === null) continue;
@@ -231,6 +274,11 @@ async function start(): Promise<void> {
               player,
               knockOrigin(origin, trap, level.motoOf(trap.id), player.position),
             );
+        } else if (poteri.discesa) {
+          // caduta nel vuoto durante la discesa dopo il volo: punto sicuro, nessuna vita persa
+          poteri.discesa = false;
+          rientraSenzaDanno(player, level.solids, gate);
+          followCamera.snap();
         } else if (handleFall(player, lives, level.solids, gate)) {
           // una vita in meno (anche l'ultima: la scritta compare sul punto sicuro)
           followCamera.snap();
@@ -240,8 +288,13 @@ async function start(): Promise<void> {
         // ripartenza: partenza, masso e spingibili al loro posto, trappola al tempo zero
         level.reset();
         interrompi(collezione);
+        poteri.velocita = 1;
+        poteri.salto = 1;
+        poteri.vola = false;
+        poteri.discesa = false;
         simTime = 0;
         teleport(player, level.start, level.solids);
+        azzeraRientro(rientro, level.start);
         player.facing = Math.PI;
         armInputGate(gate);
         followCamera.snap();

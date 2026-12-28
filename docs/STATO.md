@@ -123,6 +123,15 @@
   ad almeno 2 m da un masso spingibile. Visto in uno screenshot Chromium headless (rendering software): sfere,
   collezione, barra e avviso. Mai provato a mano: raccolta camminando, lampo e alone in movimento, tocco sulle
   caselle e pulsante "Usa" su tablet, fps con le sfere, LB/RB/Y su un gamepad vero.
+- Bonus, Task 3 (branch `bonus/movimento`): `stepPlayer` ha un ultimo parametro `Poteri` (`POTERI_NORMALI` di
+  default, test esistenti invariati). Turbo x2 su tutte le velocità con sottopassi da al più 0,3 m; super salto
+  x2 sull'altezza; volo senza gravità (salto sale e accovacciarsi scende a 4 m/s, tetto min(suolo+8, 11), modo
+  `vola` con clip idle); discesa a 2 m/s dopo il volo. `rientro.ts`: la fine di turbo, salto o volo arma il
+  rientro; a terra su una cella non raggiungibile col salto del profilo si torna all'ultima posizione buona, senza
+  vite perse; senza poteri mai. Una caduta nel vuoto durante la discesa porta al punto sicuro senza `registerFall`.
+  "Riprova!" azzera poteri e rientro. Visto in Chromium headless (Golden a y = 8 in volo, barra "Volo"); lo smoke
+  controlla y > 1 dopo 6, X e Spazio. Mai provato a mano: volo con tastiera vera e camera, turbo del Ninja fra
+  i tronchi, rientro dalla parete di roccia o dal fiume, discesa sopra i fossati della palestra, tablet.
 
 ## Prossimo passo
 - Prova sul tablet della palestra (touch, fps da annotare qui sotto) e momento per Filippo: prova i sei

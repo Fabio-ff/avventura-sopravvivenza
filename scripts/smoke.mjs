@@ -146,6 +146,37 @@ async function run() {
     throw new Error('bonus: dopo X una casella deve avere la conta a 0');
   await bonus.close();
 
+  // Volo: 6 sceglie il rosso, X lo usa, Spazio tenuto porta il personaggio in alto (y > 1).
+  const volo = await browser.newPage({ viewport: { width: 640, height: 360 } });
+  volo.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  volo.on('pageerror', (e) => errors.push(String(e)));
+  await volo.goto(`${BASE}?pg=golden&bonus=tutti`);
+  await volo.waitForSelector('body[data-ready]', { timeout: 30_000 });
+  await volo.waitForSelector('.coll-casella[data-conta="1"]', { timeout: 15_000 });
+  await volo.keyboard.press('Digit6');
+  await volo.waitForTimeout(300);
+  await volo.keyboard.press('KeyX');
+  await volo.waitForSelector('.coll-barra:not([hidden])', { timeout: 10_000 });
+  await volo.keyboard.down('Space');
+  // Il rendering software è lento: si tiene Spazio finché la quota sale (al più 15 s).
+  await volo.waitForTimeout(1500);
+  const quota = await volo
+    .waitForFunction(
+      () => {
+        const y = Number(document.body.dataset.pos?.split(',')[1]);
+        return y > 1 ? y : false;
+      },
+      undefined,
+      { timeout: 15_000 },
+    )
+    .then(() => true)
+    .catch(() => false);
+  await volo.keyboard.up('Space');
+  if (!quota) throw new Error('volo: la quota non supera 1 m');
+  await volo.close();
+
   // Con ?pg=titano si carica il modello del Titano (non il segnaposto).
   const titano = await browser.newPage({ viewport: { width: 640, height: 360 } });
   titano.on('console', (m) => {
