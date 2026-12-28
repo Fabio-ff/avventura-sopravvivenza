@@ -19,7 +19,7 @@ setTimeout(() => {
   console.error('smoke: watchdog timeout');
   server.kill();
   process.exit(1);
-}, 120_000).unref();
+}, 300_000).unref();
 
 async function waitForServer() {
   for (let i = 0; i < 60; i++) {
@@ -145,6 +145,25 @@ async function run() {
   if ((await bonus.locator('.coll-casella[data-conta="0"]').count()) !== 1)
     throw new Error('bonus: dopo X una casella deve avere la conta a 0');
   await bonus.close();
+
+  // Mappa: con ?bonus=tutti si sceglie il giallo con 4, si usa con X e il canvas della mappa è visibile.
+  const mappa = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  mappa.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  mappa.on('pageerror', (e) => errors.push(String(e)));
+  await mappa.goto(`${BASE}?pg=golden&bonus=tutti`);
+  await mappa.waitForSelector('body[data-ready]', { timeout: 30_000 });
+  await mappa.waitForSelector('.coll-casella[data-conta="1"][data-tipo="mappa"]', {
+    timeout: 15_000,
+  });
+  if ((await mappa.locator('.mappa:not([hidden])').count()) !== 0)
+    throw new Error('mappa: visibile prima di usare il bonus');
+  await mappa.keyboard.press('Digit4');
+  await mappa.waitForSelector('.coll-casella.scelta[data-tipo="mappa"]', { timeout: 10_000 });
+  await mappa.keyboard.press('KeyX');
+  await mappa.waitForSelector('.mappa:not([hidden])', { timeout: 10_000 });
+  await mappa.close();
 
   // Con ?pg=titano si carica il modello del Titano (non il segnaposto).
   const titano = await browser.newPage({ viewport: { width: 640, height: 360 } });

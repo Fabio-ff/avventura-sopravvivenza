@@ -95,4 +95,28 @@ describe('vite', () => {
     expect(nascosto / n).toBeLessThan(0.6);
     expect(blinkHidden(0.99)).not.toBe(blinkHidden(0.99 - 1 / 16));
   });
+
+  it('con l immunità un colpo non toglie vite né dà contraccolpo', () => {
+    const s = createLives(3);
+    expect(registerHit(s, true)).toBeNull();
+    expect(s).toMatchObject({ vite: 3, invuln: 0, phase: 'gioco' });
+    // senza immunità tutto come prima
+    expect(registerHit(s, false)).toBe('colpo');
+    expect(s.vite).toBe(2);
+  });
+
+  it('con l immunità una caduta riporta al punto sicuro con le vite intatte', () => {
+    const s = createLives(3);
+    expect(registerFall(s, true)).toBe('punto-sicuro');
+    expect(s).toMatchObject({ vite: 3, invuln: 0, phase: 'gioco' });
+    expect(registerFall(s)).toBe('punto-sicuro');
+    expect(s.vite).toBe(2);
+  });
+
+  it('da sconfitti l immunità non cambia nulla', () => {
+    const s = createLives(1);
+    registerHit(s);
+    expect(registerFall(s, true)).toBeNull();
+    expect(registerHit(s, true)).toBeNull();
+  });
 });

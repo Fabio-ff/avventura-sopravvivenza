@@ -33,7 +33,8 @@ interface Casella {
 }
 
 export class HudCollezione {
-  private readonly root = el('div', 'coll');
+  /** La colonna in alto a destra: ci sta anche la mappa, sotto la barra del potere. */
+  readonly root = el('div', 'coll');
   private readonly caselle: Casella[] = [];
   private readonly barra = el('div', 'coll-barra');
   private readonly barraNome = el('span', 'coll-barra-nome');
