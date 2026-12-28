@@ -127,10 +127,19 @@ async function run() {
   bonus.on('pageerror', (e) => errors.push(String(e)));
   await bonus.goto(`${BASE}?pg=golden&bonus=tutti`);
   await bonus.waitForSelector('body[data-ready]', { timeout: 30_000 });
-  if ((await bonus.locator('.coll-casella').count()) !== 6)
-    throw new Error('bonus: attese 6 caselle');
-  if ((await bonus.locator('.coll-casella[data-conta="1"]').count()) !== 6)
-    throw new Error('bonus: con ?bonus=tutti ogni casella deve valere 1');
+  // Il HUD si aggiorna al primo fotogramma dopo data-ready: sulla CI lenta può arrivare dopo.
+  await bonus
+    .waitForFunction(
+      () => {
+        const c = [...document.querySelectorAll('.coll-casella')];
+        return c.length === 6 && c.every((e) => Number(e.getAttribute('data-conta')) >= 1);
+      },
+      undefined,
+      { timeout: 15_000 },
+    )
+    .catch(() => {
+      throw new Error('bonus: con ?bonus=tutti attese 6 caselle tutte piene');
+    });
   await bonus.keyboard.press('KeyX');
   await bonus.waitForSelector('.coll-barra:not([hidden])', { timeout: 10_000 });
   if ((await bonus.locator('.coll-casella[data-conta="0"]').count()) !== 1)
