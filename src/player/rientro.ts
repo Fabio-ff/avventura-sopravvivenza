@@ -1,8 +1,9 @@
 // Rientro da posti irraggiungibili dopo un potere di movimento (turbo, super salto, volo).
 // Logica pura. Senza poteri non scatta mai: le abilità dei personaggi restano come sono.
 import type { Solid, Vec3 } from '../world/solids';
-import { teleport, type PlayerState } from './controller';
-import { armInputGate, facingToward, type InputGate } from './respawn';
+import { teleport, type PlayerState, type Poteri } from './controller';
+import type { LivesState } from './lives';
+import { armInputGate, facingToward, handleFall, type InputGate } from './respawn';
 
 export interface Rientro {
   /** Si arma quando un potere di movimento finisce; si disarma toccando una cella raggiungibile. */
@@ -64,4 +65,43 @@ export function rientraSenzaDanno(
   teleport(player, player.safePoint, solids);
   if (heading !== null) player.facing = heading;
   armInputGate(gate);
+}
+
+/**
+ * Esegue il rientro restituito da `aggiornaRientro`: porta il personaggio a `dest` e blocca brevemente i comandi,
+ * come dopo "Riprova!". Il punto sicuro resta quello di prima se sta in una cella raggiungibile (`teleport` lo
+ * sposterebbe su `dest`, magari a filo di un fossato); altrimenti, se era su un tetto raggiunto col potere,
+ * diventa `dest`, così una caduta successiva non riporta lassù.
+ */
+export function eseguiRientro(
+  player: PlayerState,
+  dest: Vec3,
+  solids: readonly Solid[],
+  gate: InputGate,
+  raggiungibile: (x: number, z: number) => boolean,
+): void {
+  const salvo = player.safePoint;
+  teleport(player, dest, solids);
+  if (raggiungibile(salvo.x, salvo.z)) player.safePoint = salvo;
+  armInputGate(gate);
+}
+
+/**
+ * Evento `caduto`. Durante la discesa dopo il volo: punto sicuro senza perdere vite (e la discesa finisce).
+ * Altrimenti la caduta solita, che con l'immunità non toglie vite. Vero se il personaggio è stato spostato.
+ */
+export function gestisciCaduta(
+  player: PlayerState,
+  lives: LivesState,
+  solids: readonly Solid[],
+  gate: InputGate,
+  poteri: Poteri,
+  immune: boolean,
+): boolean {
+  if (poteri.discesa) {
+    poteri.discesa = false;
+    rientraSenzaDanno(player, solids, gate);
+    return true;
+  }
+  return handleFall(player, lives, solids, gate, immune);
 }
