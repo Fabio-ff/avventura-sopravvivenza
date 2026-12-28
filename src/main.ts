@@ -19,12 +19,14 @@ import {
 } from './bonus/collezione';
 import { generaSfere } from './bonus/posizioni';
 import { raccogliLungo, tickSfere, type Sfera } from './bonus/sfere';
+import { archivioSessione, ripristinaCollezione, salvaSeCambiata } from './bonus/salvataggio';
 import { NOMI, ORDINE_TIPI } from './bonus/tipi';
 import { InputManager } from './input/input-manager';
 import { JumpLatch } from './input/jump-latch';
 import levelJson from './missions/palestra/level.json';
 import { HudCollezione } from './hud/collezione';
 import { Hud } from './hud/hud';
+import { Mappa } from './hud/mappa';
 import {
   applyKnockback,
   createPlayer,
@@ -59,7 +61,9 @@ import { screenFor } from './ui/menu-logic';
 import { createAmbiente } from './world/ambiente';
 import {
   buildLevel,
+  confiniDelLivello,
   perimetroLivello,
+  pianteDelLivello,
   validateLevel,
   type BuiltLevel,
   type LevelData,
@@ -126,7 +130,11 @@ async function start(): Promise<void> {
   const sfereView = new SfereView(sfere);
   scene.add(sfereView.group);
   const collezione = createCollezione();
+  // la collezione sopravvive al cambio di personaggio (il menu ricarica la pagina) con sessionStorage
+  const archivio = archivioSessione();
   if (options.bonusTutti) for (const tipo of ORDINE_TIPI) raccogli(collezione, tipo);
+  else ripristinaCollezione(collezione, archivio);
+  const contaSalvata: number[] = ORDINE_TIPI.map(() => 0);
 
   const player = createPlayer(level.start);
   // Alla partenza si guarda verso il percorso (-z), non verso la camera.
@@ -149,6 +157,16 @@ async function start(): Promise<void> {
   const lives = createLives(profile.vite);
   const hud = new Hud(document.body, profile.nome, profile.vite);
   const hudCollezione = new HudCollezione(document.body, (tipo) => scegliTipo(collezione, tipo));
+  // la mappa si disegna una volta con i dati già calcolati per scatole e ambientazione (stessa foresta)
+  const confini = confiniDelLivello(levelData);
+  const mappa = new Mappa(hudCollezione.root, {
+    limiti: levelData.esterno?.limiti ?? perimetroLivello(levelData),
+    esterno: levelData.esterno,
+    scatole: levelData.scatole,
+    piante: [...pianteDelLivello(levelData), ...(confini?.piante ?? [])],
+    confini: confini?.solidi ?? [],
+    tipiConfini: confini?.tipi ?? new Map(),
+  });
 
   const counter = options.showFps ? new FpsCounter(document.body) : null;
 
@@ -265,9 +283,10 @@ async function start(): Promise<void> {
         teleport(player, indietro, level.solids);
         followCamera.snap();
       }
+      const immune = att === 'immunita';
       for (const event of events) {
         if (event.type === 'colpito') {
-          if (registerHit(lives) === null) continue;
+          if (registerHit(lives, immune) === null) continue;
           const trap = solidById.get(event.hazardId);
           if (trap)
             applyKnockback(
@@ -279,7 +298,7 @@ async function start(): Promise<void> {
           poteri.discesa = false;
           rientraSenzaDanno(player, level.solids, gate);
           followCamera.snap();
-        } else if (handleFall(player, lives, level.solids, gate)) {
+        } else if (handleFall(player, lives, level.solids, gate, immune)) {
           // una vita in meno (anche l'ultima: la scritta compare sul punto sicuro)
           followCamera.snap();
         }
@@ -306,8 +325,12 @@ async function start(): Promise<void> {
     hud.setLives(lives.vite);
     hud.setDefeat(lives.phase === 'sconfitto');
     hudCollezione.aggiorna(collezione, dt);
+    salvaSeCambiata(archivio, collezione, contaSalvata);
+    mappa.mostra(collezione.attivo?.tipo === 'mappa');
+    mappa.aggiorna(player.position.x, player.position.z, player.facing, sfere);
     sfereView.aggiorna(sfere, tempo);
     view.setBlinkHidden(blinkHidden(lives.invuln));
+    view.setAlone(collezione.attivo?.tipo === 'immunita');
     level.sync();
     view.update(player, vicine, dt);
     followCamera.update(player.position, vicine, dt, player.crouching);

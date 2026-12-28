@@ -47,8 +47,8 @@ Nella collezione la sorpresa resta una casella verde con il "?". Si scopre cosa 
 - **Ricomparsa:** una sfera presa torna nello stesso punto dopo **90 s**. Se in quel momento il giocatore è
   sopra il punto, aspetta che si allontani.
 - Le sfere si raccolgono anche mentre un potere è attivo.
-- **Collezione:** dura tutta la partita, anche dopo "Riprova!" e dopo il cambio di personaggio dal menu. Non viene
-  salvata ricaricando la pagina. Nessun limite al numero di bonus dello stesso tipo.
+- **Collezione:** dura tutta la partita, anche dopo "Riprova!" e dopo il cambio di personaggio dal menu. Resta
+  finché la scheda è aperta (`sessionStorage`, solo la conta: il potere attivo no); `?bonus=tutti` la sovrascrive. Nessun limite al numero di bonus dello stesso tipo.
 - **Potere attivo:** "Riprova!" e il cambio di personaggio lo interrompono. Il bonus usato è consumato.
 - **Immunità:** `registerHit` non toglie vite e non dà contraccolpo. `registerFall` non toglie vite, ma il
   personaggio torna comunque al punto sicuro: non c'è un pavimento sotto il vuoto. Al posto del lampeggio, che
@@ -133,7 +133,7 @@ Il motore non sa nulla della missione: i bonus sono un tipo di elemento del live
 
 - **Obiettivi:** sei poteri che funzionano con tutti e sei i personaggi, sfere sempre raggiungibili da Golden,
   nessuno bloccato dopo volo o super salto, comandi su tastiera, gamepad e touch.
-- **Non obiettivi:** salvataggio della collezione, punteggio, bonus nei menu, mappa del pianeta, effetti sonori
+- **Non obiettivi:** salvataggio della collezione oltre la scheda aperta, punteggio, bonus nei menu, mappa del pianeta, effetti sonori
   (non c'è ancora l'audio), animazione di volo dedicata (si usano le clip che ci sono, scelta lasciata a chi
   costruisce).
 - **Da evitare:** potere che lascia il personaggio bloccato o fuori dal mondo; sfere dentro alberi o rocce;
