@@ -54,8 +54,9 @@ export function handleFall(
   lives: LivesState,
   solids: readonly Solid[],
   gate: InputGate,
+  immune = false,
 ): boolean {
-  if (registerFall(lives) === null) return false;
+  if (registerFall(lives, immune) === null) return false;
   const heading = facingToward(player.position, player.safePoint);
   teleport(player, player.safePoint, solids);
   if (heading !== null) player.facing = heading;

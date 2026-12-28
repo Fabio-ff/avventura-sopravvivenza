@@ -171,6 +171,18 @@ async function attachHeld(root: THREE.Object3D, profile: AbilityProfile): Promis
   }
 }
 
+/** Colore e forza dell'alone dell'immunità: tinta emissiva arancione che pulsa piano. */
+const ALONE_COLORE = 0xff8c00;
+const ALONE_BASE = 0.55;
+const ALONE_PULSO = 0.2;
+const ALONE_PERIODO = 0.8;
+
+type MaterialeEmissivo = THREE.Material & { emissive: THREE.Color; emissiveIntensity: number };
+
+function haEmissivo(m: THREE.Material): m is MaterialeEmissivo {
+  return 'emissive' in m && (m as MaterialeEmissivo).emissive instanceof THREE.Color;
+}
+
 export class PlayerView {
   /** Modello dell'oggetto in mano, se attaccato. */
   heldKind: string | null = null;
@@ -183,6 +195,9 @@ export class PlayerView {
   private time = 0;
   private blinkHidden = false;
   private opacity = 1;
+  private aloneAcceso = false;
+  private readonly emissivi: { material: MaterialeEmissivo; colore: THREE.Color; forza: number }[] =
+    [];
   private readonly baseMaterials: {
     material: THREE.Material;
     transparent: boolean;
@@ -206,6 +221,13 @@ export class PlayerView {
       if (!(o instanceof THREE.Mesh)) return;
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) seen.add(m);
     });
+    for (const material of seen)
+      if (haEmissivo(material))
+        this.emissivi.push({
+          material,
+          colore: material.emissive.clone(),
+          forza: material.emissiveIntensity,
+        });
     this.baseMaterials = [...seen].map((material) => ({
       material,
       transparent: material.transparent,
@@ -249,6 +271,26 @@ export class PlayerView {
   setBlinkHidden(hidden: boolean): void {
     this.blinkHidden = hidden;
     this.body.visible = !hidden && this.opacity > 0;
+  }
+
+  /**
+   * Alone arancione dell'immunità: tinta emissiva sui materiali del modello (nessuna luce vera, nessun
+   * oggetto in più). Spento ripristina i valori di prima. Va chiamato a ogni fotogramma, senza allocazioni.
+   */
+  setAlone(acceso: boolean): void {
+    if (acceso) {
+      const forza = ALONE_BASE + ALONE_PULSO * Math.sin((2 * Math.PI * this.time) / ALONE_PERIODO);
+      for (const e of this.emissivi) {
+        e.material.emissive.setHex(ALONE_COLORE);
+        e.material.emissiveIntensity = forza;
+      }
+    } else if (this.aloneAcceso) {
+      for (const e of this.emissivi) {
+        e.material.emissive.copy(e.colore);
+        e.material.emissiveIntensity = e.forza;
+      }
+    }
+    this.aloneAcceso = acceso;
   }
 
   /** Sfuma il modello (1 = pieno, 0 = invisibile) quando la camera è vicinissima; l'ombra resta. */

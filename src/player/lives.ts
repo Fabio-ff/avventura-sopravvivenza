@@ -37,10 +37,11 @@ function lose(s: LivesState): boolean {
 
 /**
  * Un contatto con un pericolo. `colpo`: una vita in meno, contraccolpo e invulnerabilità;
- * `sconfitto`: vite finite; null: ignorato (invulnerabile o già sconfitto).
+ * `sconfitto`: vite finite; null: ignorato (invulnerabile, immune o già sconfitto).
+ * `immune`: potere dell'immunità attivo, nessuna vita persa e nessun contraccolpo.
  */
-export function registerHit(s: LivesState): 'colpo' | 'sconfitto' | null {
-  if (s.phase !== 'gioco' || s.invuln > 0) return null;
+export function registerHit(s: LivesState, immune = false): 'colpo' | 'sconfitto' | null {
+  if (s.phase !== 'gioco' || s.invuln > 0 || immune) return null;
   if (lose(s)) return 'sconfitto';
   s.invuln = HIT_INVULNERABILITY;
   return 'colpo';
@@ -49,9 +50,11 @@ export function registerHit(s: LivesState): 'colpo' | 'sconfitto' | null {
 /**
  * Una caduta nel fossato: toglie una vita anche durante l'invulnerabilità.
  * `punto-sicuro`: tornare all'ultimo punto sicuro; `sconfitto`: vite finite.
+ * Con `immune` si torna comunque al punto sicuro (sotto il vuoto non c'è pavimento) ma senza perdere vite.
  */
-export function registerFall(s: LivesState): 'punto-sicuro' | 'sconfitto' | null {
+export function registerFall(s: LivesState, immune = false): 'punto-sicuro' | 'sconfitto' | null {
   if (s.phase !== 'gioco') return null;
+  if (immune) return 'punto-sicuro';
   if (lose(s)) return 'sconfitto';
   s.invuln = Math.max(s.invuln, RESPAWN_INVULNERABILITY);
   return 'punto-sicuro';

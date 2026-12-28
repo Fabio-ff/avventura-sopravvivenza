@@ -123,6 +123,16 @@
   ad almeno 2 m da un masso spingibile. Visto in uno screenshot Chromium headless (rendering software): sfere,
   collezione, barra e avviso. Mai provato a mano: raccolta camminando, lampo e alone in movimento, tocco sulle
   caselle e pulsante "Usa" su tablet, fps con le sfere, LB/RB/Y su un gamepad vero.
+- Bonus, Task 4 (branch `bonus/mappa-immunita`): immunità (`registerHit` e `registerFall` con `immune`: nessuna
+  vita persa né contraccolpo; la caduta riporta comunque al punto sicuro; alone arancione = tinta emissiva che
+  pulsa sui materiali del modello, al posto del lampeggio) e mappa gialla (`Mappa`: canvas del mondo disegnato una
+  volta a 2 px/m con prato, radure, sentieri, acque, parete e massi, piante come puntini dalla foresta già
+  calcolata, scatole del livello; a ogni fotogramma copia 160 m attorno al giocatore, poi puntini delle sfere
+  presenti e freccia; sta nella colonna della collezione, sotto la barra, 110-220 px secondo lo schermo). La
+  collezione (solo la conta) si salva in `sessionStorage` a ogni cambio e si rilegge all'avvio: sopravvive al menu
+  "Personaggi" nella stessa scheda; `?bonus=tutti` la sovrascrive. Visto in uno screenshot Chromium headless.
+  Mai provato a mano: leggibilità della mappa e peso in fps sul tablet, riquadro rispetto ai comandi touch,
+  alone su tutti i modelli (Titano, Mago con il bastone), immunità in un fossato vero.
 
 ## Prossimo passo
 - Prova sul tablet della palestra (touch, fps da annotare qui sotto) e momento per Filippo: prova i sei
