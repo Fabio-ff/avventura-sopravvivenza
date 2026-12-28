@@ -63,8 +63,19 @@ describe('profilo titano', () => {
     expect(m.clip?.crouch).toBeUndefined();
     expect(m.clip?.crouchWalk).toBeUndefined();
   });
+  it('la vichinga ha il modello vero e la mazza in mano, senza tinta', () => {
+    const v = profileFor('vichinga');
+    expect(v).toMatchObject({ corsa: 6, salto: 1.2, vite: 3, canSmash: true });
+    expect(v.modello).toBe('characters/vichinga.glb');
+    expect(v.colore).toBeNull();
+    expect(v.sulPosto).toBe(true);
+    expect(v.accessorio?.modello).toBe('props/mazza-vichinga.glb');
+    expect(v.accessorio?.osso).toBe('mixamorig:RightHand');
+    expect(v.clip?.idle?.nome).toBe('stai in piedi');
+    expect(v.clip?.crouch?.velocita).toBe(0);
+  });
   it('golden e i segnaposto non hanno campi nuovi', () => {
-    for (const id of ['golden', 'golem', 'vichinga']) {
+    for (const id of ['golden', 'golem']) {
       const p = profileFor(id);
       expect(p.modello).toBeUndefined();
       expect(p.clip).toBeUndefined();
