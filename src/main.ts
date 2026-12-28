@@ -41,16 +41,11 @@ import {
   armaRientro,
   azzeraRientro,
   createRientro,
-  rientraSenzaDanno,
+  eseguiRientro,
+  gestisciCaduta,
 } from './player/rientro';
 import { blinkHidden, createLives, registerHit, tickLives } from './player/lives';
-import {
-  armInputGate,
-  createInputGate,
-  handleFall,
-  inputBlocked,
-  tickInputGate,
-} from './player/respawn';
+import { armInputGate, createInputGate, inputBlocked, tickInputGate } from './player/respawn';
 import { profileFor } from './player/profiles';
 import { OcclusionFader } from './render/occlusion-fade';
 import { PlayerView } from './render/player-view';
@@ -280,7 +275,7 @@ async function start(): Promise<void> {
         att === 'turbo' || att === 'salto' || att === 'volo',
       );
       if (indietro) {
-        teleport(player, indietro, level.solids);
+        eseguiRientro(player, indietro, level.solids, gate, raggiungibile);
         followCamera.snap();
       }
       const immune = att === 'immunita';
@@ -293,13 +288,8 @@ async function start(): Promise<void> {
               player,
               knockOrigin(origin, trap, level.motoOf(trap.id), player.position),
             );
-        } else if (poteri.discesa) {
-          // caduta nel vuoto durante la discesa dopo il volo: punto sicuro, nessuna vita persa
-          poteri.discesa = false;
-          rientraSenzaDanno(player, level.solids, gate);
-          followCamera.snap();
-        } else if (handleFall(player, lives, level.solids, gate, immune)) {
-          // una vita in meno (anche l'ultima: la scritta compare sul punto sicuro)
+        } else if (gestisciCaduta(player, lives, level.solids, gate, poteri, immune)) {
+          // punto sicuro: una vita in meno (anche l'ultima: la scritta compare lì), nessuna in discesa o immuni
           followCamera.snap();
         }
       }

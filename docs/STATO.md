@@ -142,6 +142,18 @@
   "Personaggi" nella stessa scheda; `?bonus=tutti` la sovrascrive. Visto in uno screenshot Chromium headless.
   Mai provato a mano: leggibilità della mappa e peso in fps sul tablet, riquadro rispetto ai comandi touch,
   alone su tutti i modelli (Titano, Mago con il bastone), immunità in un fossato vero.
+- Bonus, revisione di fine lavoro (branch `bonus/revisione`, 2026-12-28): codice dei bonus confrontato con la
+  specifica e con i "Punti da presidiare": nessun bloccante. Corretti: il rientro (`eseguiRientro`) non sposta
+  più il punto sicuro sul punto del rientro (resta quello di prima se è in una cella raggiungibile) e blocca
+  brevemente i comandi come "Riprova!"; il ramo discesa/immunità delle cadute è in `gestisciCaduta`, con i
+  test. Prova in Chromium headless con `?pg=golden&bonus=tutti` e `?pg=ninja&bonus=tutti` (durate accorciate solo
+  in una build di prova): tasti 1–6 e X, "Aspetta che finisca!" alla seconda X, sfera vicina raccolta (conta da
+  1 a 2), turbo, super salto (Ninja a 3,8 m), sorpresa, mappa, immunità, volo fino a y = 8; a fine volo sopra il
+  recinto alto si atterra sul muro e si torna giù, sopra il fossato si scende nel vuoto e si torna al punto
+  sicuro, nessuna vita persa; nessun errore in console. Dettagli estetici lasciati: in volo si usa la clip
+  idle (sembra fermo in aria); le sfere da lontano sono puntini piccoli; la casella vuota del turbo è quasi nera.
+  Da provare a mano: tablet (fps con sfere e mappa, HUD e mappa rispetto ai comandi touch, pulsante "Usa",
+  tocco sulle caselle), gamepad (LB/RB/Y), volo con tastiera vera e camera.
 
 ## Prossimo passo
 - Prova sul tablet della palestra (touch, fps da annotare qui sotto) e momento per Filippo: prova i sei
