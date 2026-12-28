@@ -1,7 +1,7 @@
 // Controller del giocatore: logica pura, nessun three e nessun DOM.
 // Non gestisce vite né invulnerabilità: segnala soltanto (colpito, caduto).
 import { STEP_HEIGHT, bodyOverlaps, moveBody } from '../world/collide';
-import type { Solid, Vec3 } from '../world/solids';
+import { groundBelow, type Solid, type Vec3 } from '../world/solids';
 import { GRAVITY, jumpSpeed, type AbilityProfile } from './profiles';
 
 export const STAND_HEIGHT = 1.8;
@@ -24,6 +24,34 @@ const KNOCK_HOP = 4;
  */
 export const SAFE_MARGIN = 1.5;
 
+/** Poteri dei bonus di movimento, passati a ogni passo. */
+export interface Poteri {
+  /** Moltiplicatore delle velocità (turbo = 2). */
+  velocita: number;
+  /** Moltiplicatore dell'altezza del salto (super salto = 2). */
+  salto: number;
+  /** Volo: niente gravità, salto tenuto sale, accovacciarsi scende. */
+  vola: boolean;
+  /** Dopo il volo, finché non si tocca terra: caduta limitata. */
+  discesa: boolean;
+}
+
+export const POTERI_NORMALI: Readonly<Poteri> = {
+  velocita: 1,
+  salto: 1,
+  vola: false,
+  discesa: false,
+};
+
+/** Volo: velocità verticale, salita massima sopra il suolo e quota assoluta massima. */
+const FLY_SPEED = 4;
+const FLY_ABOVE_GROUND = 8;
+const FLY_MAX_Y = 11;
+/** Discesa dopo il volo: velocità massima di caduta. */
+const DESCENT_SPEED = 2;
+/** Spostamento orizzontale massimo per sottopasso (un tronco di 0,4 m non va mai attraversato). */
+const MAX_STEP_DIST = 0.3;
+
 export type GroundHook = (x: number, z: number) => number | null;
 
 /** moveY positivo = avanti (joystick in su), moveX positivo = destra. */
@@ -36,7 +64,7 @@ export interface PlayerInput {
 }
 
 export type PlayerMode =
-  'fermo' | 'cammina' | 'corre' | 'salta' | 'cade' | 'accovacciato' | 'colpito';
+  'fermo' | 'cammina' | 'corre' | 'salta' | 'cade' | 'accovacciato' | 'colpito' | 'vola';
 
 export type PlayerEvent = { type: 'colpito'; hazardId: number } | { type: 'caduto' };
 
@@ -141,14 +169,25 @@ export function stepPlayer(
   solids: readonly Solid[],
   dt: number,
   groundHeightAt?: GroundHook,
+  poteri: Readonly<Poteri> = POTERI_NORMALI,
 ): PlayerEvent[] {
-  if (dt <= MAX_DT) return stepOnce(state, input, cameraYaw, profile, solids, dt, groundHeightAt);
-  // dt grande (scheda lenta, ritorno dal background): passi da al più 1/60, con tetto
-  const total = Math.min(dt, MAX_TOTAL_DT);
-  const n = Math.ceil(total / SUB_DT - 1e-9);
+  let total = dt;
+  let n = 1;
+  if (dt > MAX_DT) {
+    // dt grande (scheda lenta, ritorno dal background): passi da al più 1/60, con tetto
+    total = Math.min(dt, MAX_TOTAL_DT);
+    n = Math.ceil(total / SUB_DT - 1e-9);
+  }
+  // turbo: sottopassi corti, così non si salta oltre una scatola sottile
+  if (poteri.velocita > 1)
+    n = Math.max(n, Math.ceil((profile.corsa * poteri.velocita * total) / MAX_STEP_DIST - 1e-9));
+  if (n === 1)
+    return stepOnce(state, input, cameraYaw, profile, solids, total, groundHeightAt, poteri);
   const events: PlayerEvent[] = [];
   for (let i = 0; i < n; i++)
-    events.push(...stepOnce(state, input, cameraYaw, profile, solids, total / n, groundHeightAt));
+    events.push(
+      ...stepOnce(state, input, cameraYaw, profile, solids, total / n, groundHeightAt, poteri),
+    );
   return events;
 }
 
@@ -159,13 +198,14 @@ function stepOnce(
   profile: AbilityProfile,
   solids: readonly Solid[],
   dt: number,
-  groundHeightAt?: GroundHook,
+  groundHeightAt: GroundHook | undefined,
+  poteri: Readonly<Poteri>,
 ): PlayerEvent[] {
   const events: PlayerEvent[] = [];
   const hit = state.hitTimer > 0;
 
   // accovacciato: ci si rialza solo se sopra c'è spazio
-  if (input.crouch) state.crouching = true;
+  if (input.crouch && !poteri.vola) state.crouching = true;
   else if (state.crouching) {
     const canStand = !bodyOverlaps(
       { position: state.position, radius: PLAYER_RADIUS, height: STAND_HEIGHT },
@@ -196,8 +236,8 @@ function stepOnce(
       : walking
         ? profile.camminata
         : profile.corsa;
-    vx = dx * speed;
-    vz = dz * speed;
+    vx = dx * speed * poteri.velocita;
+    vz = dz * speed * poteri.velocita;
     state.facing = Math.atan2(dx, dz);
   }
   state.velocity.x = vx;
@@ -208,18 +248,35 @@ function stepOnce(
   state.prevJump = input.jump;
   state.jumpBuffer = rising ? JUMP_BUFFER : Math.max(0, state.jumpBuffer - dt);
   state.coyote = state.grounded ? COYOTE_TIME : Math.max(0, state.coyote - dt);
-  if (state.jumpBuffer > 0 && state.coyote > 0 && !state.crouching && !hit) {
-    state.velocity.y = jumpSpeed(profile);
+  if (poteri.vola) state.jumpBuffer = 0;
+  if (!poteri.vola && state.jumpBuffer > 0 && state.coyote > 0 && !state.crouching && !hit) {
+    state.velocity.y = jumpSpeed(profile) * Math.sqrt(poteri.salto);
     state.jumpBuffer = 0;
     state.coyote = 0;
     state.grounded = false;
   }
   // a terra e senza saltare: in discesa ci si aggancia al suolo (gradini fino a 0,35 m)
-  const snapDown = state.grounded ? STEP_HEIGHT : 0;
+  const snapDown = state.grounded && !poteri.vola ? STEP_HEIGHT : 0;
 
-  // gravità (integrazione esatta per la parabola)
-  const dy = state.velocity.y * dt - 0.5 * GRAVITY * dt * dt;
-  state.velocity.y -= GRAVITY * dt;
+  let dy: number;
+  if (poteri.vola) {
+    // volo: niente gravità; quota massima 8 m sopra il suolo sotto di noi e mai oltre 11
+    const vy = input.jump && !hit ? FLY_SPEED : input.crouch && !hit ? -FLY_SPEED : 0;
+    const suolo = groundBelow(solids, state.position.x, state.position.z, state.position.y) ?? 0;
+    const tetto = Math.min(suolo + FLY_ABOVE_GROUND, FLY_MAX_Y);
+    dy = Math.min(vy * dt, Math.max(0, tetto - state.position.y));
+    state.velocity.y = vy;
+  } else if (poteri.discesa && !state.grounded && state.velocity.y <= 0) {
+    // discesa piano dopo il volo
+    const v0 = state.velocity.y;
+    const v1 = Math.max(v0 - GRAVITY * dt, -DESCENT_SPEED);
+    dy = ((v0 + v1) / 2) * dt;
+    state.velocity.y = v1;
+  } else {
+    // gravità (integrazione esatta per la parabola)
+    dy = state.velocity.y * dt - 0.5 * GRAVITY * dt * dt;
+    state.velocity.y -= GRAVITY * dt;
+  }
 
   const body = {
     position: state.position,
@@ -234,12 +291,14 @@ function stepOnce(
   state.position = res.position;
   state.grounded = res.grounded;
   if (res.grounded || (res.hitCeiling && state.velocity.y > 0)) state.velocity.y = 0;
+  if (poteri.vola && res.hitCeiling) state.velocity.y = 0;
   if (res.hazardId !== null) events.push({ type: 'colpito', hazardId: res.hazardId });
 
   if (state.hitTimer > 0) state.hitTimer = Math.max(0, state.hitTimer - dt);
 
   // modo
   if (state.hitTimer > 0) state.mode = 'colpito';
+  else if (poteri.vola && !state.grounded) state.mode = 'vola';
   else if (!state.grounded) state.mode = state.velocity.y > 0 ? 'salta' : 'cade';
   else if (state.crouching) state.mode = 'accovacciato';
   else if (moving) state.mode = walking ? 'cammina' : 'corre';
